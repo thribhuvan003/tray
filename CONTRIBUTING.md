@@ -5,8 +5,8 @@ Thanks for taking the time. This is a short guide — read it once, then refer b
 ## Local setup
 
 ```bash
-pnpm install
-cp .env.example .env.local      # fill in keys
+pnpm install --frozen-lockfile
+cp .env.example .env.local      # fill in development keys
 pnpm dev
 ```
 
@@ -43,6 +43,12 @@ The PR template covers it, but in short:
 2. UI changes need a screenshot or recording.
 3. If you touched RLS, migrations, money flow, or auth — call it out explicitly in the description so review can focus.
 4. Don't commit `.env.local`, service-role keys, or any other secret.
+
+## Demo verification
+
+For changes to the customer, kitchen, or owner demo, run `pnpm demo:verify` first. For browser checks, install Chromium with `pnpm exec playwright install chromium`, build with `pnpm build`, and keep `pnpm start` running in a separate terminal. Then run `pnpm demo:verify:e2e`.
+
+Use the same browser and sample stall across the three portals to verify order handoffs. Use demo data only; do not test with real payments or production credentials.
 
 ## Code style
 
