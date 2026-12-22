@@ -1,222 +1,169 @@
 import Link from "next/link";
-import type { ResolvedTenant } from "@/lib/tenant";
+import { FilmSection } from "./film-section";
+import { trayFontVars } from "./fonts";
+import { LiveCounter } from "./live-counter/LiveCounter";
 import { Masthead } from "./masthead";
-import { StallDemo } from "./sections/StallDemo";
-import "./ledger.css";
+import { PaymentPath } from "./payment-path";
+import { SignMaker } from "./sign-maker/SignMaker";
+import "./theme.css";
+import "./landing.css";
 
-const tools = [
+const demos = [
   {
-    number: "01",
-    title: "Customer menu",
-    description:
-      "Browse the menu, add food to your cart and try placing a sample order.",
+    title: "Customer",
     href: "/demo/student",
-    label: "Open customer demo",
-    detail: "FOR YOUR CUSTOMERS",
+    description: "Browse a menu, place a sample order and follow it to pickup.",
   },
   {
-    number: "02",
-    title: "Kitchen board",
-    description:
-      "Start a sample order, mark it ready and check its pickup code at handover.",
+    title: "Kitchen",
     href: "/demo/kitchen",
-    label: "Open kitchen demo",
-    detail: "FOR YOUR COUNTER",
+    description: "Start an order, mark it ready and check the pickup code.",
   },
   {
-    number: "03",
-    title: "Owner dashboard",
-    description:
-      "Explore sample sales and orders, then try updating menu availability.",
+    title: "Owner",
     href: "/demo/admin",
-    label: "Open owner demo",
-    detail: "FOR YOU",
+    description: "Look through sample sales, and mark a dish as sold out.",
   },
 ];
 
 const questions = [
   {
-    question: "Where does the payment go?",
-    answer:
-      "In direct UPI mode, customers pay your UPI ID. Check the credit in your payment app or bank account before confirming the payment in Tray. A screenshot alone is not proof of payment.",
-  },
-  {
     question: "Does Tray take a cut of each order?",
     answer:
-      "Tray does not charge an order commission. Any charges from your payment provider are separate.",
+      "No. Tray does not charge an order commission. Your payment provider may have its own charges.",
   },
   {
     question: "Do customers need to install an app?",
     answer:
-      "No. Your QR opens a web menu on their phone. Customers sign in to place a real order. The demos use sample data and do not need sign-in.",
+      "No. Your QR opens a web menu on their phone. They sign in when they place a real order.",
   },
   {
-    question: "Do I need a separate kitchen screen?",
+    question: "Do I need a kitchen screen?",
     answer:
-      "No. A small stall can work from the counter. The kitchen board is there when you want a separate view for the person preparing orders.",
+      "No. A small stall can run everything from the counter. The kitchen board is there if someone else does the cooking.",
   },
   {
-    question: "What do I need to get started?",
+    question: "What do I need to start?",
     answer:
-      "An account, your stall details, menu and payment setup. Add your items and prices, then share your menu link or display its QR at your stall. You and your customers need an internet connection.",
+      "An account, your menu with prices, and a way to be paid. You and your customers both need an internet connection.",
   },
 ];
 
-export function LandingPage({ tenant }: { tenant: ResolvedTenant | null }) {
+export function LandingPage() {
   return (
-    <div className="lp" id="top">
+    <div className={`lp tray-theme ${trayFontVars}`} id="top">
       <a className="lp-skip" href="#main">
         Skip to content
       </a>
       <Masthead />
       <main id="main">
-        <section className="lp-hero lp-container" aria-labelledby="hero-title">
-          <div className="lp-hero-copy">
-            <p className="lp-eyebrow">
-              <span className="lp-dot" aria-hidden="true" /> MADE FOR THE
-              STREET. BUILT FOR YOUR STALL.
-            </p>
-            <h1 id="hero-title">
-              Take orders.
-              <br />
-              Run your stall.
-            </h1>
-            <p className="lp-hero-lede">
-              Give customers a QR menu. Manage incoming orders, check UPI
-              payments and keep track of pickups—all from your counter.
-            </p>
-            <div className="lp-actions">
-              <Link href="/get-started" className="lp-button">
-                Set up my stall <span aria-hidden="true">↗</span>
-              </Link>
-              <a href="#demos" className="lp-text-link">
-                Explore the demos <span aria-hidden="true">↓</span>
-              </a>
-            </div>
-            <p className="lp-small-note">
-              No order commission. No app for customers to install.
-            </p>
-            <nav
-              className="lp-demo-shortcuts"
-              aria-label="Try Tray with sample data"
-            >
-              <p>Try it first. No sign-in. No real payments.</p>
+        <section className="lp-hero" aria-labelledby="hero-title">
+          <div className="lp-wrap">
+            <h1 id="hero-title">Lunch without the queue.</h1>
+            <div className="lp-hero-row">
               <div>
-                {tools.map((tool) => (
-                  <Link key={tool.number} href={tool.href}>
-                    {tool.title}
-                    <span aria-hidden="true">↗</span>
-                  </Link>
-                ))}
+                <p className="lp-lede">
+                  Tray lets food stalls and canteens take orders by QR. Customers order from their
+                  phones and come to the counter when the food is ready.
+                </p>
+                <p className="lp-used">Used at 2+ colleges.</p>
               </div>
-            </nav>
+              <div className="lp-actions">
+                <Link href="/get-started" className="lp-button">
+                  Set up my stall
+                </Link>
+                <a href="#walkthrough" className="lp-button lp-button-plain">
+                  Try one order
+                </a>
+              </div>
+            </div>
+            <div id="walkthrough">
+              <h2 className="sr-only">Try one order</h2>
+              <LiveCounter />
+            </div>
           </div>
-          <StallDemo />
         </section>
-        <div className="lp-caption-band">
-          <span>From the first chai to the last order.</span>
-          <span>Tiffin stalls · Food carts · Small counters</span>
-        </div>
-        <section
-          id="demos"
-          className="lp-section lp-container"
-          aria-labelledby="tools-title"
-        >
-          <div className="lp-section-heading">
-            <p className="lp-eyebrow">THREE DEMOS. ONE STALL.</p>
-            <h2 id="tools-title">
-              Try the whole ordering flow.
-            </h2>
-            <p>
-              Open a demo and try the controls. Each view uses sample data, with
-              no sign-in or real payments.
-            </p>
+
+        <FilmSection />
+
+        <section className="lp-board" aria-labelledby="board-title">
+          <div className="lp-wrap">
+            <h2 id="board-title">Paint your stall board</h2>
+            <SignMaker />
           </div>
-          <div className="lp-tools">
-            {tools.map((tool) => (
-              <article className="lp-tool" key={tool.number}>
-                <span className="lp-tool-number" aria-hidden="true">
-                  {tool.number}
-                </span>
-                <div>
-                  <p className="lp-eyebrow">{tool.detail}</p>
-                  <h3>{tool.title}</h3>
-                  <p>{tool.description}</p>
-                  <Link href={tool.href} className="lp-text-link">
-                    {tool.label} <span aria-hidden="true">↗</span>
+        </section>
+
+        <section className="lp-pay" aria-labelledby="pay-title">
+          <div className="lp-wrap">
+            <h2 id="pay-title">The money goes straight to your UPI</h2>
+            <PaymentPath />
+            <div className="lp-pay-notes">
+              <p className="lp-pay-main">
+                Your staff look for the credit in their own UPI or bank app, then confirm it in
+                Tray before cooking. A screenshot from the customer is not proof of payment.
+              </p>
+              <p>
+                If you would rather not check each payment by hand, Tray also supports Razorpay.
+                Customers pay through its checkout and Tray verifies the payment on the server.
+                Razorpay may charge its own fees.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-demos" id="demos" aria-labelledby="demos-title">
+          <div className="lp-wrap">
+            <div className="lp-demos-head">
+              <h2 id="demos-title">Try each side yourself</h2>
+              <p>The demos use sample data. You don’t need to sign in, and nobody is charged.</p>
+            </div>
+            <ul>
+              {demos.map(({ title, href, description }) => (
+                <li key={href}>
+                  <Link href={href}>
+                    <span className="lp-demo-title">{title}</span>
+                    <span className="lp-demo-text">{description}</span>
+                    <span className="lp-demo-open">Open the demo</span>
                   </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="lp-questions" id="trust" aria-labelledby="questions-title">
+          <div className="lp-wrap">
+            <h2 id="questions-title">Before you set up</h2>
+            <dl>
+              {questions.map(({ question, answer }) => (
+                <div key={question}>
+                  <dt>{question}</dt>
+                  <dd>{answer}</dd>
                 </div>
-              </article>
-            ))}
+              ))}
+            </dl>
           </div>
         </section>
-        <section
-          id="trust"
-          className="lp-questions"
-          aria-labelledby="questions-title"
-        >
-          <div className="lp-section-heading">
-            <p className="lp-eyebrow">BEFORE YOU PUT UP THE QR</p>
-            <h2 id="questions-title">
-              Before you get started.
-            </h2>
-            <p>
-              Your stall runs on trust. You should know how the system works.
-            </p>
-          </div>
-          <div className="lp-faq">
-            {questions.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>
-                  {question}
-                  <span className="lp-faq-plus" aria-hidden="true">
-                    +
-                  </span>
-                </summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+
         <section className="lp-closing" aria-labelledby="closing-title">
-          <p className="lp-eyebrow">YOUR NEXT ORDER STARTS HERE</p>
-          <h2 id="closing-title">
-            Start with your menu.
-          </h2>
-          <Link href="/get-started" className="lp-button">
-            Set up my stall <span aria-hidden="true">↗</span>
-          </Link>
-          <p>Add your menu. Set up payments. Put up your QR.</p>
+          <div className="lp-wrap">
+            <h2 id="closing-title">Put your name on the board.</h2>
+            <Link href="/get-started" className="lp-button">
+              Set up my stall
+            </Link>
+          </div>
         </section>
       </main>
       <footer className="lp-footer">
-        <div className="lp-footer-top">
-          <a href="#top" className="lp-brand" aria-label="Tray, back to top">
-            tray<span aria-hidden="true">.</span>
-          </a>
-          <p>
-            A little less managing.
-            <br />A little more making.
-          </p>
+        <div className="lp-wrap">
+          <p>Tray, an ordering system for food stalls and canteens</p>
           <nav aria-label="Footer">
             <Link href="/legal/terms">Terms</Link>
             <Link href="/legal/privacy">Privacy</Link>
-            <a
-              href="https://github.com/thribhuvan003/tray"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub ↗
+            <a href="https://github.com/thribhuvan003/tray" rel="noreferrer">
+              GitHub
             </a>
-            <Link href={tenant ? `/c/${tenant.slug}/menu` : "/demo/student"}>
-              Sample menu
-            </Link>
           </nav>
-        </div>
-        <div className="lp-footer-bottom">
-          <span>Tray · Made for everyday stalls.</span>
-          <span className="lp-makers-mark">GOOD FOOD. YOUR RULES.</span>
-          <span>Built in India.</span>
         </div>
       </footer>
     </div>

@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { GetStartedWizard } from "./wizard";
 import type { Metadata } from "next";
 import { getVerifiedAuthUser } from "@/lib/auth/verified-user";
+import { cleanStallName } from "@/lib/stall-name";
 
 export const metadata: Metadata = {
   title: "Get started — Tray",
@@ -13,10 +14,12 @@ export const metadata: Metadata = {
 export default async function GetStartedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; stall?: string | string[] }>;
 }) {
   const sp = await searchParams;
   const isNewUser = sp.new === "1";
+  // Typed on the landing page sign; only ever used as an editable starting value.
+  const initialStallName = cleanStallName(sp.stall);
 
   // Check if user is signed in — if so, show wizard immediately.
   // If not, the wizard handles its own auth prompt.
@@ -50,5 +53,11 @@ export default async function GetStartedPage({
     // Show wizard anyway
   }
 
-  return <GetStartedWizard isNewUser={isNewUser} isSignedIn={isSignedIn} />;
+  return (
+    <GetStartedWizard
+      isNewUser={isNewUser}
+      isSignedIn={isSignedIn}
+      initialStallName={initialStallName}
+    />
+  );
 }

@@ -35,8 +35,10 @@ const VIEWPORTS = [
 
 const SECTIONS = [
   { id: "hero", selector: "#top", label: "00-hero" },
-  { id: "demos", selector: "#demos", label: "01-demos" },
-  { id: "walkthrough", selector: "#walkthrough", label: "02-walkthrough" },
+  { id: "walkthrough", selector: "#walkthrough", label: "01-walkthrough" },
+  { id: "board", selector: ".lp-board", label: "02-board" },
+  { id: "payments", selector: ".lp-pay", label: "03-payments" },
+  { id: "demos", selector: "#demos", label: "04-demos" },
   { id: "trust", selector: "#trust", label: "05-trust" },
   { id: "closing", selector: ".lp-closing", label: "06-closing" },
   { id: "footer", selector: "footer", label: "07-footer" },
@@ -147,6 +149,8 @@ async function testInteractionAccess(page, isMobile) {
           ) {
             return [];
           }
+          // The Next.js dev tools badge is not part of the page.
+          if (element.id === "next-logo") return [];
           if (box.width >= 44 && box.height >= 44) return [];
           return [{
             text: element.textContent?.trim().slice(0, 80) ?? "",
@@ -256,19 +260,84 @@ async function testNavScroll(page, dir, isMobile) {
   return report;
 }
 
-/** @param {import('playwright').Page} page @param {string} dir */
+/**
+ * Plays the hero order from menu to sales by hand, including one wrong code.
+ * @param {import('playwright').Page} page @param {string} dir
+ */
 async function testOrderWalkthrough(page, dir) {
-  const steps = page.getByRole("group", { name: "Explore a sample order" }).getByRole("button");
-  for (let index = 0; index < await steps.count(); index += 1) {
-    await steps.nth(index).click();
-    if (await steps.nth(index).getAttribute("aria-pressed") !== "true") {
-      throw new Error(`Order walkthrough step ${index + 1} did not activate`);
-    }
-    await page.locator("#walkthrough").screenshot({
-      path: path.join(dir, `order-step-${index + 1}.png`),
+  const counter = page.getByRole("group", { name: "Try a sample order at Guru Meals" });
+  const board = counter.locator('section[aria-label="Kitchen board"]');
+  const book = counter.locator('section[aria-label*="sales today"]');
+  // The counter ignores a second tap that lands right after a step.
+  const settle = () => page.waitForTimeout(700);
+  const capture = (step) =>
+    page.locator("#walkthrough").screenshot({
+      path: path.join(dir, `order-step-${step}.png`),
       animations: "disabled",
     });
+  const enter = async (code) => {
+    for (const digit of code) await board.getByRole("button", { name: digit, exact: true }).click();
+  };
+
+  await counter.getByRole("button", { name: "Start again" }).click();
+  await settle();
+  await counter.getByRole("button", { name: /^Add Masala dosa/ }).click();
+  await counter.getByRole("button", { name: /^Add Filter coffee/ }).click();
+  await capture(1);
+  await counter.getByRole("button", { name: "Pay ₹95 by UPI" }).click();
+  await settle();
+  await capture(2);
+  await board.getByRole("button", { name: "Confirm and start cooking" }).click();
+  await settle();
+  await capture(3);
+  await board.getByRole("button", { name: "Mark food ready" }).click();
+  await settle();
+  const code = (await counter.locator(".lc-pickup").textContent())?.trim() ?? "";
+  if (!/^\d{4}$/.test(code)) throw new Error(`Pickup code is not four digits: "${code}"`);
+  await enter(code === "1111" ? "2222" : "1111");
+  await board.getByText("Wrong code.").waitFor({ timeout: 3000 });
+  await capture(4);
+  await settle();
+  await enter(code);
+  await book.getByText("24 orders").waitFor({ timeout: 5000 });
+  await book.getByText("₹1,935").waitFor({ timeout: 5000 });
+  await page.waitForTimeout(1500);
+  await capture(5);
+}
+
+/** @param {import('playwright').Page} page @param {string} dir */
+async function testSignMaker(page, dir) {
+  const input = page.getByRole("textbox", { name: "Stall name" });
+  const sign = page.locator(".sm-sign:visible");
+  const names = ["", "A", "Sri Venkateswara Tiffins and Juice Point", "W".repeat(40), "🍛☕ Chai 👨‍🍳", "शर्मा जी की चाय", "రాజు టిఫిన్ సెంటర్"];
+  for (const [index, name] of names.entries()) {
+    await input.fill(name);
+    await page.waitForTimeout(300);
+    const outside = await sign.evaluate((element) => {
+      const board = element.getBoundingClientRect();
+      return [...element.querySelectorAll(".sm-letters text")].some((line) => {
+        const box = line.getBoundingClientRect();
+        return box.left < board.left || box.right > board.right;
+      });
+    });
+    if (outside) throw new Error(`Stall name does not fit the sign: "${name}"`);
+    const href = await page.locator(".sm-after a.lp-button").getAttribute("href");
+    const expected = name ? `/get-started?stall=${encodeURIComponent(name)}` : "/get-started";
+    if (href !== expected) throw new Error(`Sign links to ${href}, expected ${expected}`);
+    await sign.screenshot({ path: path.join(dir, `sign-${index + 1}.png`), animations: "disabled" });
   }
+  await input.fill("");
+}
+
+/** @param {import('playwright').Page} page */
+async function testMobileMenuEscape(page) {
+  const toggle = page.locator(".lp-menu-btn");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await toggle.click();
+  await page.keyboard.press("Escape");
+  const closed = (await toggle.getAttribute("aria-expanded")) === "false";
+  const focused = await toggle.evaluate((element) => element === document.activeElement);
+  if (!closed || !focused) throw new Error("Escape did not close the menu and return focus");
 }
 
 const browser = await chromium.launch({
@@ -297,9 +366,13 @@ try {
     await waitForLanding(page);
     const initialPerformance = await readPerformance(page);
     const isMobile = vp.width <= 900;
+    // First, so tabbing starts at the top of a page nothing has touched yet.
+    const interactionAccess = await testInteractionAccess(page, isMobile);
     const sectionReport = await captureSections(page, dir);
     const scrollReport = await testNavScroll(page, dir, isMobile);
     await testOrderWalkthrough(page, dir);
+    await testSignMaker(page, dir);
+    if (isMobile) await testMobileMenuEscape(page);
     const horizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
     );
@@ -308,7 +381,6 @@ try {
       return document.fonts.status;
     });
     const axe = await new AxeBuilder({ page }).analyze();
-    const interactionAccess = await testInteractionAccess(page, isMobile);
     const linkResults = vp.name === "desktop" ? await testLinks(page) : [];
 
     summary.push({
