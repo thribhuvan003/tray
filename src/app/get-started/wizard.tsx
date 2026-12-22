@@ -677,10 +677,10 @@ const STEP_TITLES: Record<Step, { title: string; subtitle: string }> = {
   3: { title: "Create your admin account", subtitle: "This is the account you'll use to manage everything." },
 };
 
-export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { isNewUser?: boolean; isSignedIn?: boolean } = {}) {
+export function GetStartedWizard({ isNewUser = false, isSignedIn = false, initialStallName = "" }: { isNewUser?: boolean; isSignedIn?: boolean; initialStallName?: string } = {}) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
-  const [formData, setFormData] = useState<FormData>(INITIAL_FORM);
+  const [formData, setFormData] = useState<FormData>(() => ({ ...INITIAL_FORM, canteenName: initialStallName }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [stepAttempted, setStepAttempted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);

@@ -1,0 +1,95 @@
+.lp-film-section {
+  padding: clamp(64px, 9vw, 128px) 0;
+}
+.lp-film-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: center;
+}
+.lp .lp-film-words h2 {
+  margin-bottom: 24px;
+  font-size: clamp(2.125rem, 1.4rem + 2vw, 3rem);
+}
+.lp .lp-film-words p + p {
+  margin-top: 14px;
+}
+.lp-film {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--peacock-deep);
+  color: var(--enamel);
+}
+.lp-film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-film-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 100%;
+  padding: clamp(8px, 1.1vw, 14px);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 1.1875rem/1 var(--body);
+  cursor: pointer;
+}
+.lp-film-play span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 24px 0 18px;
+  border-radius: 6px;
+  background: var(--enamel);
+}
+.lp-film-play:hover span {
+  background: var(--marigold);
+}
+.lp-film-play svg {
+  width: 24px;
+  height: 24px;
+}
+.lp .lp-film-play:focus-visible {
+  outline-offset: -5px;
+  outline-color: var(--marigold);
+}
+.lp-film-failed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: var(--peacock-deep);
+  text-align: center;
+}
+.lp-film-failed p {
+  max-width: 38ch;
+}
+
+@media (max-width: 900px) {
+  .lp-film-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-film-words {
+    max-width: 60ch;
+  }
+}
+@media (max-width: 640px) {
+  .lp-film-play span {
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px 0 8px;
+    font-size: 1rem;
+  }
+}
