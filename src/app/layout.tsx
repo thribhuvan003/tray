@@ -179,11 +179,11 @@ const SITE_URL = process.env.APP_URL ?? "https://trayy.vercel.app";
 
 export const metadata: Metadata = {
   title: {
-    default: "Tray — Zero cut. Their UPI. Your token.",
+    default: "Tray: QR ordering for food stalls and canteens",
     template: "%s · Tray",
   },
   description:
-    "Zero cut. Their UPI. Your token. Street stall OS for India — scan QR, pay the stall's UPI, pick up with a token. Kitchen phone + owner hisaab board.",
+    "Food stalls and canteens take orders by QR. Customers order from their phones, pay the stall by UPI and come to the counter when the food is ready.",
   applicationName: "Tray",
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
@@ -199,9 +199,9 @@ export const metadata: Metadata = {
     "skip the queue",
   ],
   openGraph: {
-    title: "TRAY — Zero cut. Their UPI. Your token.",
+    title: "Tray: Lunch without the queue",
     description:
-      "Street stall OS for India. Scan QR → pay their UPI → show token. Kitchen phone for the cook. Aaj ka paisa for the owner. Zero commission.",
+      "Food stalls and canteens take orders by QR. Customers order from their phones, pay the stall by UPI and come to the counter when the food is ready.",
     url: SITE_URL,
     siteName: "Tray",
     locale: "en_US",
@@ -209,9 +209,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "TRAY — Zero cut. Their UPI. Your token.",
+    title: "Tray: Lunch without the queue",
     description:
-      "Street stall OS for India. Scan QR → pay their UPI → show token. Kitchen phone + aaj ka paisa. Zero commission.",
+      "Food stalls and canteens take orders by QR. Customers order from their phones, pay the stall by UPI and come to the counter when the food is ready.",
   },
   robots: {
     index: true,
