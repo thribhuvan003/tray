@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export ORDERS="${1:-1000}" MSYS_NO_PATHCONV=1
+[ -z "${CRASH:-}" ] || [ "$ORDERS" -ge 10000 ] || { echo "CRASH needs at least 10000 orders"; exit 1; }
 
 sql() { docker compose exec -T postgres psql -U postgres -qAt -v ON_ERROR_STOP=1 "$@"; }
 now() { date +%s%3N; }
