@@ -949,6 +949,9 @@ export async function verifyPaymentNow(orderId: string): Promise<VerifyResult> {
     return { status: "pending" };
   }
 
+  // The order closed while we were checking. The payment is saved and will be refunded.
+  if (captureResult === "late_payment") return { status: "failed" };
+
   if (captureResult === "already_captured") {
     const { data: durablePayment, error: durablePaymentError } = await admin
       .from("payments")

@@ -229,6 +229,31 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // ── Late payments ──────────────────────────────────────────────────────────
+  // Money that arrived after the order closed (safe_capture_payment returned
+  // 'late_payment'). Selected by event, not by status: an order that was cooked but
+  // never collected is also 'expired', and that one must not be refunded.
+  // A refunded order moves to 'refunded' and drops out of this list.
+  const { data: latePayments, error: latePaymentsError } = await (admin as any)
+    .from("order_events")
+    .select("order_id, tenant_id, orders!inner(status)")
+    .eq("event_type", "late_payment")
+    .in("orders.status", ["expired", "payment_failed", "rejected", "cancelled_by_kitchen"])
+    .order("created_at", { ascending: true })
+    .limit(20);
+  if (latePaymentsError) {
+    logger.error("late payment lookup failed", latePaymentsError, { job: "reconcile-payments" });
+  }
+
+  for (const late of (latePayments ?? []) as RefundCandidate[]) {
+    try {
+      const result = await initiateRefundForOrder(late.order_id, late.tenant_id);
+      if (result.ok) refunded += 1;
+    } catch {
+      // Transient failure — leave for next cron run.
+    }
+  }
+
   // ── P1-1: DLQ drain ────────────────────────────────────────────────────────
   // Webhooks that arrived before the orders row existed land in webhook_dlq
   // with processed_at = null. Re-process them here using safe_capture_payment

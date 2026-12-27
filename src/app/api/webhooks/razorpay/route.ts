@@ -238,6 +238,12 @@ export async function POST(req: NextRequest) {
         await Promise.allSettled([
           notifyAdminNewOrder(orderRow.id, orderRow.tenant_id),
         ]);
+      } else if (captureResult === "late_payment") {
+        // The order closed before the money arrived. The payment is saved and the
+        // reconcile job refunds it, so there is nothing to queue or retry here.
+        tenantLog.warn("payment arrived after the order closed; refund due", {
+          amount_paise: payment.amount,
+        });
       } else if (captureResult === "already_captured") {
         tenantLog.info("webhook capture no-op", { result: captureResult });
       } else {
