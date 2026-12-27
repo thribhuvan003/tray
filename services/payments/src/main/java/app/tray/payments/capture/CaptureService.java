@@ -3,7 +3,7 @@ package app.tray.payments.capture;
 import app.tray.payments.ledger.Account;
 import app.tray.payments.ledger.Ledger;
 import app.tray.payments.outbox.Outbox;
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,13 +12,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Turns one saved event into an order update, ledger entries and an outgoing message.
+ * Turns saved events into order updates, ledger entries and outgoing messages.
  * All of it commits together, so a crash leaves either everything or nothing.
  */
 @Service
 class CaptureService {
 
 	private static final Logger log = LoggerFactory.getLogger(CaptureService.class);
+	/** One commit for many events: waiting for the disk was a third of the time. */
+	private static final int BATCH = 50;
 	/** About five minutes of waiting for an order that is not visible yet. */
 	private static final int ORDER_ATTEMPTS = 10;
 
@@ -38,38 +40,38 @@ class CaptureService {
 			long amountPaise, int attempts) {
 	}
 
-	/** Returns false when nothing is waiting. */
-	boolean processNext() {
-		Event[] claimed = new Event[1];
+	/** Returns how many events it took. Zero means nothing is waiting. */
+	int processBatch() {
+		Event[] current = new Event[1];
 		try {
 			return tx.execute(status -> {
-				Optional<Event> next = claim();
-				next.ifPresent(event -> {
-					claimed[0] = event;
+				List<Event> events = claim();
+				for (Event event : events) {
+					current[0] = event;
 					process(event);
-				});
-				return next.isPresent();
+				}
+				return events.size();
 			});
 		} catch (RuntimeException e) {
-			if (claimed[0] == null) {
+			if (current[0] == null) {
 				throw e;
 			}
-			// The transaction is gone, so step aside: one bad event must not block the rest.
-			log.error("event {} failed, will retry", claimed[0].id(), e);
-			postpone(claimed[0]);
-			return true;
+			// The whole batch rolled back. Set the bad event aside; the others are taken again.
+			log.error("event {} failed, will retry", current[0].id(), e);
+			postpone(current[0]);
+			return 1;
 		}
 	}
 
-	private Optional<Event> claim() {
+	private List<Event> claim() {
 		return db.sql("""
 				select id, event, payment_id, razorpay_order_id, order_id, amount_paise, attempts
 				from payments.webhook_event
 				where done_at is null and due_at <= now()
 				order by id
-				limit 1
+				limit ?
 				for update skip locked
-				""").query(Event.class).optional();
+				""").param(BATCH).query(Event.class).list();
 	}
 
 	private void process(Event event) {

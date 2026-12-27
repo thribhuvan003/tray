@@ -35,7 +35,7 @@ class CaptureWorkers implements SmartLifecycle {
 	private void work() {
 		while (running) {
 			try {
-				if (!captures.processNext()) {
+				if (captures.processBatch() == 0) {
 					Thread.sleep(100);
 				}
 			} catch (InterruptedException e) {
