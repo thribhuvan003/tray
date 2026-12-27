@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
   // expire-orders cron fires first, the order status becomes "expired" —
   // but the candidate query was skipping it, permanently losing the money.
   // safe_capture_payment's own status guard handles already-expired orders safely.
-  const { data: candidates } = await admin
+  const { data: pendingOrders } = await admin
     .from("orders")
     .select("id, tenant_id, status, placed_at, payment_expires_at")
     .eq("status", "pending_payment")
@@ -106,9 +106,9 @@ export async function POST(req: NextRequest) {
     .limit(200)
     .returns<(Candidate & { placed_at: string; payment_expires_at: string })[]>();
 
-  if (!candidates || candidates.length === 0) {
-    return NextResponse.json({ ok: true, reconciled: 0 });
-  }
+  // No early return when this is empty: the refunds and queued webhooks below
+  // are still due when nobody is ordering.
+  const candidates = pendingOrders ?? [];
 
   const orderIds = candidates.map((c) => c.id);
   const { data: payments } = await admin
@@ -363,7 +363,7 @@ export async function POST(req: NextRequest) {
     refunded,
     dlq_drained: dlqDrained,
     duration_ms: duration,
-    candidates_processed: candidates?.length ?? 0,
+    candidates_processed: candidates.length,
   });
 
   // P2-3: Payment failure rate alerting — per-tenant check.
