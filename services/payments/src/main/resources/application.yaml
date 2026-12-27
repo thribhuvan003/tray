@@ -1,0 +1,34 @@
+spring:
+  application.name: tray-payments
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DATABASE_USER:postgres}
+    password: ${DATABASE_PASSWORD:}
+  flyway:
+    schemas: payments
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      group-id: settlement
+      auto-offset-reset: earliest
+    listener:
+      type: batch
+
+server:
+  port: 8080
+  shutdown: graceful
+
+# Health and audit stay on their own port, so only the webhook is public.
+management:
+  server.port: 8081
+  endpoints.web.exposure.include: health,audit
+
+tray.payments:
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  workers: 4

@@ -68,6 +68,7 @@ Design decisions and their history are in [`docs/adr`](./docs/adr).
 
 - **Tenant isolation:** PostgreSQL RLS enforces access alongside server-side role and tenant checks.
 - **Payment correctness:** server verification and idempotent handling protect against repeated gateway events.
+- **Payments under load:** a separate [Java service](./services/payments) handled 20,000 orders and 60,000 webhooks in a load test with no lost or doubled payments, including through forced crashes. The live site does not use it yet.
 - **Concurrent stock:** database functions and row locking coordinate inventory changes when orders compete for the same item.
 - **Auditability:** status logs, order events, and audit logs help investigate failures.
 
@@ -141,6 +142,7 @@ The landing audit captures desktop, tablet, and mobile layouts and checks access
 | [`src/lib`](./src/lib) | Auth, tenant resolution, payments, rate limits, and Supabase clients |
 | [`src/__tests__`](./src/__tests__) | Vitest tests |
 | [`supabase/migrations`](./supabase/migrations) | Schema, permissions, and transactional database functions |
+| [`services/payments`](./services/payments) | Java payment service, its tests, and load test |
 | [`scripts`](./scripts) | Demo verification and landing-page browser checks |
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for development conventions and [SECURITY.md](./SECURITY.md) for private vulnerability reporting.
