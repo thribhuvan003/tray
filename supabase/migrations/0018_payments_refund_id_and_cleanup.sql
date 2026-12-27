@@ -32,7 +32,7 @@ begin
     perform cron.schedule(
       'cleanup-idempotency-keys',
       '30 20 * * *',  -- 02:00 IST daily
-      $$delete from public.idempotency_keys where created_at < now() - interval '24 hours'$$
+      $job$delete from public.idempotency_keys where created_at < now() - interval '24 hours'$job$
     );
   end if;
 end $$;
