@@ -21,7 +21,7 @@ export function ShareQR({ portalUrl }: { portalUrl: string }) {
           border: "1px solid rgba(196,168,130,0.35)",
           background: "rgba(196,168,130,0.07)",
           color: "rgba(232,228,220,0.72)",
-          fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+          fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
           fontSize: 11,
           letterSpacing: "0.1em",
           textTransform: "uppercase",
@@ -71,7 +71,7 @@ export function ShareQR({ portalUrl }: { portalUrl: string }) {
           />
           <p
             style={{
-              fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+              fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
               fontSize: 10,
               letterSpacing: "0.06em",
               color: "#555",
@@ -95,7 +95,7 @@ export function ShareQR({ portalUrl }: { portalUrl: string }) {
               borderRadius: 6,
               background: "#1a2548",
               color: "rgba(232,228,220,0.85)",
-              fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+              fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
               fontSize: 10,
               letterSpacing: "0.1em",
               textTransform: "uppercase",

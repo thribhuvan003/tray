@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { Bell, BellOff, SlidersHorizontal } from "lucide-react";
 import {
   DEFAULT_ID,
   getCanteen,
@@ -21,11 +22,8 @@ import {
   subscribeStorage,
   updateInboxStatus,
 } from "@/app/demo/_lib/store";
-import { kitchenFontVars } from "@/app/demo/_lib/fonts";
+import { DemoDialog, DemoShell, DietMark, STATUS_LABEL, StatusTag } from "@/app/demo/_lib/demo-shell";
 import "./kitchen.css";
-
-const MONO = "var(--font-plex-mono), monospace";
-const BSC = "var(--font-barlow-sc), sans-serif";
 
 type Segment = "new" | "cooking" | "serve";
 
@@ -122,33 +120,35 @@ function playChime() {
   }
 }
 
-function DietSquare({ diet }: { diet: TicketDiet }) {
-  const color = diet === "nonveg" ? "#C13A2A" : "#2E7D52";
+function Ticket({ t, late = false, children }: { t: QueueTicket; late?: boolean; children: React.ReactNode }) {
   return (
-    <span
-      style={{ width: 12, height: 12, border: `1.5px solid ${color}`, borderRadius: 2, display: "grid", placeItems: "center", flexShrink: 0 }}
-    >
-      <span style={{ width: 5, height: 5, borderRadius: "50%", background: color }} />
-    </span>
+    <article className="kd-ticket" aria-label={`Order ${t.id}`}>
+      <div className="kd-ticket-top">
+        <span className="kd-ticket-id">{t.id}</span>
+        {late ? <span className="kd-late">Late</span> : null}
+        <span className="kd-ticket-meta">{t.student}</span>
+      </div>
+      <ul className="kd-ticket-items">
+        {t.items.map((it, i) => (
+          <li key={i} className="kd-item">
+            <span className="kd-item-q">{it.q} ×</span>
+            <span>{it.name}</span>
+            <DietMark nonVeg={it.diet === "nonveg"} />
+          </li>
+        ))}
+      </ul>
+      <div className="kd-ticket-foot">{children}</div>
+    </article>
   );
 }
 
-function TicketItems({ t }: { t: QueueTicket }) {
+function LaneHead({ status, count }: { status: TicketStatus; count: number }) {
   return (
-    <div className="kd-ticket-items">
-      {t.items.map((it, i) => (
-        <div key={i} className="kd-item">
-          <DietSquare diet={it.diet} />
-          <span style={{ minWidth: 0 }}>{it.name}</span>
-          <span className="kd-item-q">× {it.q}</span>
-        </div>
-      ))}
-    </div>
+    <h2 className="kd-lane-head">
+      <StatusTag status={status} />
+      <span className="kd-lane-count">{count}</span>
+    </h2>
   );
-}
-
-function EmptyLane({ children }: { children: React.ReactNode }) {
-  return <div className="kd-empty">{children}</div>;
 }
 
 export function KitchenDemo() {
@@ -281,364 +281,302 @@ export function KitchenDemo() {
     setSpDiet(next.spDefaults.diet);
   };
 
-  const spDietColor = spDiet === "nonveg" ? "#C13A2A" : "#2E7D52";
-  const labelStyle: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: ".12em", color: "rgba(35,32,26,.55)" };
-  const inputStyle: React.CSSProperties = {
-    padding: "9px 12px",
-    border: "1.5px solid rgba(35,32,26,.4)",
-    borderRadius: 4,
-    background: "#FFFDF4",
-    outline: "none",
-    fontSize: 15.5,
-    fontWeight: 600,
-    color: "#23201A",
+  const handOver = (event: React.FormEvent, t: QueueTicket) => {
+    event.preventDefault();
+    const matches = (otpEntries[t.id] || "") === t.otp;
+    if (matches) setStatus(t, "collected");
+    setOtpErrors((s) => ({ ...s, [t.id]: !matches }));
   };
 
   const tabs: { id: Segment; label: string; count: number; alert?: boolean }[] = [
-    { id: "new", label: "New", count: incoming.length, alert: incoming.some(isLate) },
-    { id: "cooking", label: "Cooking", count: preparing.length, alert: preparing.some(isLate) },
-    { id: "serve", label: "Serve", count: readyLane.length },
+    { id: "new", label: STATUS_LABEL.incoming, count: incoming.length, alert: incoming.some(isLate) },
+    { id: "cooking", label: STATUS_LABEL.preparing, count: preparing.length, alert: preparing.some(isLate) },
+    { id: "serve", label: STATUS_LABEL.ready, count: readyLane.length },
   ];
 
   return (
-    <div className={`kd ${kitchenFontVars}`}>
-      <div style={{ position: "relative", zIndex: 1 }}>
-        {/* Thin demo strip */}
-        <div className="kd-strip">
-          <span className="kd-strip-label">DEMO · CUSTOMER ORDERS LAND HERE</span>
-          <span className="kd-strip-links">
-            <Link href="/" className="kd-strip-link">
-              ← LANDING
-            </Link>
-            <Link href="/demo/student" className="kd-strip-link--green">
-              CUSTOMER →
-            </Link>
-            <Link href="/demo/admin" className="kd-strip-link--green">
-              ADMIN →
-            </Link>
-          </span>
+    <DemoShell current="kitchen" className="kd">
+      <header className="kd-head">
+        <h1 className="kd-brand">
+          <span className="demo-stall">{c.name}</span> <span className="kd-brand-sub">Kitchen board</span>
+        </h1>
+        <div className="kd-head-meta">
+          <span className="kd-clock">{ready ? fmtClockSec(nowTs) : ""}</span>
+          <button
+            type="button"
+            className="kd-sound-btn demo-btn"
+            data-on={soundOn ? "true" : "false"}
+            onClick={() => {
+              setSoundOn((v) => {
+                if (!v) playChime();
+                return !v;
+              });
+            }}
+          >
+            {soundOn ? <Bell size={18} aria-hidden /> : <BellOff size={18} aria-hidden />}
+            {soundOn ? "Sound on" : "Sound off"}
+          </button>
+          <button type="button" className="kd-more-btn demo-btn" onClick={() => setSheetOpen(true)}>
+            <SlidersHorizontal size={18} aria-hidden />
+            Options
+          </button>
         </div>
+      </header>
 
-        {/* Compact sticky header */}
-        <header className="kd-head">
-          <div className="kd-brand">
-            TRAY <span>KITCHEN</span>
-          </div>
-          <div className="kd-head-meta">
-            <span className="kd-clock">{ready ? fmtClockSec(nowTs) : ""}</span>
-            <button
-              type="button"
-              className="kd-sound-btn"
-              data-on={soundOn ? "true" : "false"}
-              aria-pressed={soundOn}
-              aria-label={soundOn ? "Sound on" : "Sound off"}
-              onClick={() => {
-                setSoundOn((v) => {
-                  if (!v) playChime();
-                  return !v;
-                });
-              }}
-            >
-              {soundOn ? "🔔" : "🔇"}
-            </button>
-            <button type="button" className="kd-more-btn" aria-label="More options" onClick={() => setSheetOpen(true)}>
-              ···
-            </button>
-          </div>
-        </header>
+      <div className="kd-chime-banner" data-show={chimeFlash ? "true" : "false"} role="status">
+        {chimeFlash ? "New order. It is in the New list." : ""}
+      </div>
 
-        <div className="kd-chime-banner" data-show={chimeFlash ? "true" : "false"}>
-          NEW ORDER — CHECK NEW
-        </div>
+      {/* Phones show one list at a time */}
+      <nav className="kd-tabs" aria-label="Order lists">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className="kd-tab"
+            data-seg={tab.id}
+            data-active={segment === tab.id ? "true" : "false"}
+            aria-pressed={segment === tab.id}
+            onClick={() => setSegment(tab.id)}
+          >
+            <span className="kd-tab-count">{tab.count}</span>
+            <span>{tab.label}</span>
+            {tab.alert ? <span className="kd-tab-late">Late</span> : null}
+          </button>
+        ))}
+      </nav>
 
-        {/* Segment tabs (phone) */}
-        <nav className="kd-tabs" aria-label="Queue segments">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className="kd-tab"
-              data-seg={tab.id}
-              data-active={segment === tab.id ? "true" : "false"}
-              data-alert={tab.alert ? "true" : "false"}
-              onClick={() => setSegment(tab.id)}
-            >
-              <span>{tab.label}</span>
-              <span className="kd-tab-count">{tab.count}</span>
-            </button>
-          ))}
-        </nav>
-
-        <main className="kd-main">
-          {/* NEW */}
-          <section className="kd-lane" data-active={segment === "new" ? "true" : "false"} aria-label="New orders">
-            <div className="kd-lane-head" data-seg="new">
-              <span className="kd-lane-dot" style={{ background: "#C9C4B4" }} />
-              <span className="kd-lane-label">NEW</span>
-              <span className="kd-lane-count">{incoming.length}</span>
-            </div>
-            {incoming.map((t) => {
-              const late = isLate(t);
-              return (
-                <article key={t.id} className="kd-ticket">
-                  <div className="kd-ticket-top">
-                    <span className="kd-ticket-id">{t.id}</span>
-                    <span className="kd-ticket-meta">{t.student}</span>
-                  </div>
-                  <TicketItems t={t} />
-                  <div className="kd-ticket-foot">
-                    <div className="kd-timer" data-late={late ? "true" : "false"}>
-                      {fmtElapsed((nowTs - t.placedAt) / 1000)} <span>waiting</span>
-                    </div>
-                    <button type="button" className="kd-cta kd-cta--start" onClick={() => setStatus(t, "preparing")}>
-                      START
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-            {ready && incoming.length === 0 && (
-              <EmptyLane>
-                NO NEW ORDERS
-                <br />
-                <Link href="/demo/student">PLACE ONE IN THE CUSTOMER DEMO →</Link>
-              </EmptyLane>
-            )}
-          </section>
-
-          {/* COOKING */}
-          <section className="kd-lane" data-active={segment === "cooking" ? "true" : "false"} aria-label="Cooking">
-            <div className="kd-lane-head" data-seg="cooking">
-              <span className="kd-lane-dot" style={{ background: "#5B8DD9" }} />
-              <span className="kd-lane-label">COOKING</span>
-              <span className="kd-lane-count">{preparing.length}</span>
-            </div>
-            {preparing.map((t) => {
-              const elapsedSec = (nowTs - t.placedAt) / 1000;
-              const late = elapsedSec > t.target;
-              return (
-                <article key={t.id} className="kd-ticket">
-                  <div className="kd-ticket-top">
-                    <span className="kd-ticket-id">{t.id}</span>
-                    <span className="kd-badge">ON STOVE</span>
-                  </div>
-                  <TicketItems t={t} />
-                  <div className="kd-progress">
-                    <i
-                      style={{
-                        width: `${Math.min(100, (elapsedSec / t.target) * 100).toFixed(1)}%`,
-                        background: late ? "#C13A2A" : "#2E7D52",
-                      }}
-                    />
-                  </div>
-                  <div className="kd-ticket-foot">
-                    <div className="kd-timer" data-late={late ? "true" : "false"}>
-                      {fmtElapsed(elapsedSec)} <span>/ target {fmtElapsed(t.target)}</span>
-                    </div>
-                    <button type="button" className="kd-cta kd-cta--ready" onClick={() => setStatus(t, "ready")}>
-                      READY
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-            {ready && preparing.length === 0 && <EmptyLane>NOTHING ON THE STOVE</EmptyLane>}
-          </section>
-
-          {/* SERVE */}
-          <section className="kd-lane" data-active={segment === "serve" ? "true" : "false"} aria-label="Serve">
-            <div className="kd-lane-head" data-seg="serve">
-              <span className="kd-lane-dot" style={{ background: "#37B072" }} />
-              <span className="kd-lane-label">SERVE</span>
-              <span className="kd-lane-count">{readyLane.length}</span>
-            </div>
-            {readyLane.map((t) => {
-              const entry = otpEntries[t.id] || "";
-              const err = !!otpErrors[t.id];
-              return (
-                <article key={t.id} className="kd-ticket kd-ticket--ready">
-                  <div className="kd-ticket-top">
-                    <span className="kd-ticket-id">{t.id}</span>
-                    <span className="kd-ticket-meta">{t.student}</span>
-                  </div>
-                  <TicketItems t={t} />
-                  <div className="kd-ticket-foot">
-                    <div className="kd-otp-label">
-                      CUSTOMER CODE <em>· DEMO HINT {t.otp}</em>
-                    </div>
-                    <div className="kd-otp-row">
-                      <input
-                        className="kd-otp-input"
-                        data-err={err ? "true" : "false"}
-                        value={entry}
-                        onChange={(e) => {
-                          const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
-                          setOtpEntries((s) => ({ ...s, [t.id]: v }));
-                          setOtpErrors((s) => ({ ...s, [t.id]: false }));
-                        }}
-                        maxLength={4}
-                        inputMode="numeric"
-                        placeholder="0000"
-                        aria-label={`OTP for ${t.id}`}
-                      />
-                      <button
-                        type="button"
-                        className="kd-cta kd-cta--serve"
-                        onClick={() => {
-                          if ((otpEntries[t.id] || "") === t.otp) {
-                            setStatus(t, "collected");
-                            setOtpErrors((s) => ({ ...s, [t.id]: false }));
-                          } else {
-                            setOtpErrors((s) => ({ ...s, [t.id]: true }));
-                          }
-                        }}
-                      >
-                        SERVE
-                      </button>
-                    </div>
-                    {err && <div className="kd-otp-err">CODE DOESN&apos;T MATCH — ASK AGAIN</div>}
-                  </div>
-                </article>
-              );
-            })}
-            {ready && readyLane.length === 0 && <EmptyLane>NOTHING WAITING FOR PICKUP</EmptyLane>}
-          </section>
-
-          {/* Collected — history strip only */}
-          {ready && collected.length > 0 && (
-            <div className="kd-history">
-              <div className="kd-history-head">
-                SERVED
-                <span>{collected.length}</span>
-              </div>
-              <div className="kd-history-row">
-                {collected.map((t) => (
-                  <div key={t.id} className="kd-history-chip">
-                    {t.id}
-                    <em>₹{t.total}</em>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </main>
-
-        {/* Overflow: canteen switcher + special */}
-        {sheetOpen && (
-          <div className="kd-sheet-bg" role="dialog" aria-modal="true" aria-label="Kitchen options" onClick={() => setSheetOpen(false)}>
-            <div className="kd-sheet" onClick={(e) => e.stopPropagation()}>
-              <div className="kd-sheet-handle" />
-              <p className="kd-sheet-sub">{ready ? c.kitchenTag.toUpperCase() : "LOADING…"}</p>
-              <h2 className="kd-sheet-title" style={{ fontFamily: BSC }}>
-                Options
-              </h2>
-              <p className="kd-sheet-sub" style={{ marginTop: -8 }}>
-                CANTEEN · SPECIALS
+      <main className="kd-main">
+        <section className="kd-lane" data-active={segment === "new" ? "true" : "false"} aria-label="New orders">
+          <LaneHead status="incoming" count={incoming.length} />
+          {incoming.map((t) => (
+            <Ticket key={t.id} t={t} late={isLate(t)}>
+              <p className="kd-timer">
+                Waiting <b>{fmtElapsed((nowTs - t.placedAt) / 1000)}</b>
               </p>
-              <div className="kd-canteen-row">
-                {listCanteens().map((x) => (
-                  <button
-                    key={x.id}
-                    type="button"
-                    className="kd-canteen-btn"
-                    data-active={x.id === c.id ? "true" : "false"}
-                    onClick={() => switchCanteen(x.id)}
-                  >
-                    {x.name}
-                  </button>
-                ))}
-              </div>
               <button
                 type="button"
-                className="kd-special-open"
-                onClick={() => {
-                  setSheetOpen(false);
-                  setSpecialOpen(true);
-                }}
+                className="kd-cta kd-cta--start"
+                disabled={!ready} // a tap before hydration would be lost
+                aria-label={`Start cooking ${t.id}`}
+                onClick={() => setStatus(t, "preparing")}
               >
-                + TODAY&apos;S SPECIAL
+                Start cooking
               </button>
-              <button type="button" className="kd-sheet-close" onClick={() => setSheetOpen(false)}>
-                Close
-              </button>
+            </Ticket>
+          ))}
+          {ready && incoming.length === 0 && (
+            <div className="demo-empty">
+              <b>No new orders</b>
+              <p>Orders from the customer demo arrive here.</p>
+              <Link href="/demo/student" className="demo-btn">
+                Place an order
+              </Link>
             </div>
-          </div>
-        )}
+          )}
+        </section>
 
-        {/* Today's special modal */}
-        {specialOpen && (
-          <div className="kd-modal-bg">
-            <div className="kd-modal">
-              <div style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: ".14em", color: "rgba(35,32,26,.5)", marginBottom: 4 }}>
-                ONE WRITE → EVERY CUSTOMER SCREEN
-              </div>
-              <div style={{ fontFamily: BSC, fontWeight: 800, fontSize: 25, marginBottom: 4 }}>Push today&apos;s special</div>
-              <p style={{ margin: "0 0 20px", fontSize: 14.5, lineHeight: 1.5, color: "rgba(35,32,26,.65)" }}>
-                It appears on the customer menu instantly. Open the customer demo in another tab and watch it land.
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 13, marginBottom: 20 }}>
-                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={labelStyle}>DISH NAME</span>
-                  <input value={spName} onChange={(e) => setSpName(e.target.value)} style={inputStyle} />
-                </label>
-                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={labelStyle}>ONE-LINE DESCRIPTION</span>
-                  <input value={spDesc} onChange={(e) => setSpDesc(e.target.value)} style={{ ...inputStyle, fontSize: 15, fontWeight: 400 }} />
-                </label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={labelStyle}>PRICE ₹</span>
-                    <input
-                      value={spPrice}
-                      onChange={(e) => setSpPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                      inputMode="numeric"
-                      style={{ ...inputStyle, fontFamily: MONO }}
-                    />
+        <section className="kd-lane" data-active={segment === "cooking" ? "true" : "false"} aria-label="Cooking">
+          <LaneHead status="preparing" count={preparing.length} />
+          {preparing.map((t) => {
+            const elapsedSec = (nowTs - t.placedAt) / 1000;
+            const late = isLate(t);
+            return (
+              <Ticket key={t.id} t={t} late={late}>
+                <p className="kd-timer">
+                  <b>{fmtElapsed(elapsedSec)}</b> of {fmtElapsed(t.target)} target
+                </p>
+                <div className="kd-progress" data-late={late} aria-hidden>
+                  <i style={{ width: `${Math.min(100, (elapsedSec / t.target) * 100).toFixed(1)}%` }} />
+                </div>
+                {/* demo-verify matches this text exactly; CSS shows it as "Ready". */}
+                <button
+                  type="button"
+                  className="kd-cta kd-cta--ready"
+                  disabled={!ready}
+                  aria-label={`Ready, ${t.id}`}
+                  onClick={() => setStatus(t, "ready")}
+                >
+                  READY
+                </button>
+              </Ticket>
+            );
+          })}
+          {ready && preparing.length === 0 && (
+            <div className="demo-empty">
+              <b>Nothing is cooking</b>
+              <p>Start an order from the New list and it moves here.</p>
+            </div>
+          )}
+        </section>
+
+        <section className="kd-lane" data-active={segment === "serve" ? "true" : "false"} aria-label="Ready">
+          <LaneHead status="ready" count={readyLane.length} />
+          {readyLane.map((t) => {
+            const err = !!otpErrors[t.id];
+            const fieldId = `kd-code-${t.id}`;
+            return (
+              <Ticket key={t.id} t={t}>
+                <form onSubmit={(e) => handOver(e, t)}>
+                  <label className="kd-otp-label" htmlFor={fieldId}>
+                    Customer&apos;s pickup code <span>(sample: {t.otp})</span>
                   </label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={labelStyle}>PREP MIN</span>
+                  <div className="kd-otp-row">
                     <input
-                      value={spPrep}
-                      onChange={(e) => setSpPrep(e.target.value.replace(/[^0-9]/g, ""))}
-                      inputMode="numeric"
-                      style={{ ...inputStyle, fontFamily: MONO }}
-                    />
-                  </label>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={labelStyle}>DIET</span>
-                    <button
-                      type="button"
-                      onClick={() => setSpDiet((d) => (d === "nonveg" ? "veg" : "nonveg"))}
-                      style={{
-                        padding: "9px 8px",
-                        border: `1.5px solid ${spDietColor}`,
-                        borderRadius: 4,
-                        background: "none",
-                        color: spDietColor,
-                        fontWeight: 700,
-                        fontSize: 14,
-                        cursor: "pointer",
-                        fontFamily: "var(--font-barlow), sans-serif",
-                        whiteSpace: "nowrap",
+                      id={fieldId}
+                      className="kd-otp-input"
+                      value={otpEntries[t.id] || ""}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+                        setOtpEntries((s) => ({ ...s, [t.id]: v }));
+                        setOtpErrors((s) => ({ ...s, [t.id]: false }));
                       }}
-                    >
-                      {spDiet === "nonveg" ? "NON-VEG" : "VEG"}
+                      maxLength={4}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      aria-invalid={err}
+                      aria-describedby={err ? `${fieldId}-error` : undefined}
+                    />
+                    <button type="submit" className="kd-cta kd-cta--serve" aria-label={`Collected, ${t.id}`}>
+                      Collected
                     </button>
                   </div>
-                </div>
-              </div>
-              <button type="button" className="kd-green-btn" style={{ width: "100%", padding: "12px 0", fontSize: 16 }} onClick={pushSpecialNow}>
-                Put it on the board →
+                  {err && (
+                    <p id={`${fieldId}-error`} className="demo-error kd-otp-err" role="alert">
+                      That code doesn&apos;t match {t.id}. Check the customer&apos;s phone and enter all four digits.
+                    </p>
+                  )}
+                </form>
+              </Ticket>
+            );
+          })}
+          {ready && readyLane.length === 0 && (
+            <div className="demo-empty">
+              <b>Nothing waiting for pickup</b>
+              <p>Mark a cooking order ready and it moves here.</p>
+            </div>
+          )}
+        </section>
+
+        {ready && collected.length > 0 && (
+          <section className="kd-history" aria-label="Collected orders">
+            <LaneHead status="collected" count={collected.length} />
+            <ul className="kd-history-row">
+              {collected.map((t) => (
+                <li key={t.id} className="kd-history-chip">
+                  {t.id} <b>₹{t.total}</b>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+
+      {sheetOpen && (
+        <DemoDialog labelledBy="kd-options-title" onClose={() => setSheetOpen(false)}>
+          <h2 id="kd-options-title">Options</h2>
+          <div>
+            <h3>Stall</h3>
+            <div className="demo-stalls">
+              {listCanteens().map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  className="kd-canteen-btn demo-stall-btn"
+                  aria-pressed={x.id === c.id}
+                  onClick={() => switchCanteen(x.id)}
+                >
+                  {x.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3>Menu</h3>
+            <button
+              type="button"
+              className="kd-special-open demo-btn demo-btn--wide"
+              onClick={() => {
+                setSheetOpen(false);
+                setSpecialOpen(true);
+              }}
+            >
+              Add a special for today
+            </button>
+          </div>
+          <button type="button" className="kd-sheet-close demo-btn" onClick={() => setSheetOpen(false)}>
+            Close
+          </button>
+        </DemoDialog>
+      )}
+
+      {specialOpen && (
+        <DemoDialog labelledBy="kd-special-title" onClose={() => setSpecialOpen(false)}>
+          <div>
+            <h2 id="kd-special-title">Add a special for today</h2>
+            <p>It shows at the top of the customer menu straight away.</p>
+          </div>
+          <form
+            className="kd-special-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              pushSpecialNow();
+            }}
+          >
+            <label className="demo-field">
+              Dish name
+              <input value={spName} required onChange={(e) => setSpName(e.target.value)} />
+            </label>
+            <label className="demo-field">
+              Short description
+              <input value={spDesc} onChange={(e) => setSpDesc(e.target.value)} />
+            </label>
+            <div className="kd-special-row">
+              <label className="demo-field">
+                Price in ₹
+                <input
+                  value={spPrice}
+                  onChange={(e) => setSpPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                  inputMode="numeric"
+                />
+              </label>
+              <label className="demo-field">
+                Minutes to cook
+                <input
+                  value={spPrep}
+                  onChange={(e) => setSpPrep(e.target.value.replace(/[^0-9]/g, ""))}
+                  inputMode="numeric"
+                />
+              </label>
+            </div>
+            <div className="demo-stalls" role="group" aria-label="Veg or non-veg">
+              {(["veg", "nonveg"] as const).map((diet) => (
+                <button
+                  key={diet}
+                  type="button"
+                  className="demo-stall-btn"
+                  aria-pressed={spDiet === diet}
+                  onClick={() => setSpDiet(diet)}
+                >
+                  {diet === "nonveg" ? "Non-veg" : "Veg"}
+                </button>
+              ))}
+            </div>
+            <div className="demo-dialog-actions">
+              <button type="submit" className="kd-green-btn demo-btn demo-btn--main">
+                Add to the menu
               </button>
-              <button type="button" className="kd-cancel-btn" onClick={() => setSpecialOpen(false)}>
+              <button type="button" className="kd-cancel-btn demo-btn" onClick={() => setSpecialOpen(false)}>
                 Cancel
               </button>
             </div>
-          </div>
-        )}
+          </form>
+        </DemoDialog>
+      )}
 
-        {pushedToast && <div className="kd-toast">On the board — live on every customer screen ✓</div>}
+      <div role="status">
+        {pushedToast ? <p className="kd-toast">Added. It is on the customer menu now.</p> : null}
       </div>
-    </div>
+    </DemoShell>
   );
 }
