@@ -421,7 +421,7 @@ export function PayPanel({
                 </svg>
               </div>
               <div>
-                <p className="font-semibold text-[16px] tracking-tight mb-1" style={{ fontFamily: "var(--font-bricolage)" }}>
+                <p className="font-semibold text-[16px] tracking-tight mb-1" style={{ fontFamily: "var(--font-tray-body)" }}>
                   Pay via Razorpay
                 </p>
                 <p className="text-[12.5px] opacity-55 leading-snug">
@@ -460,7 +460,7 @@ export function PayPanel({
               <div>
                 <p
                   className="font-semibold text-[15px] tracking-tight mb-1"
-                  style={{ fontFamily: "var(--font-bricolage)" }}
+                  style={{ fontFamily: "var(--font-tray-body)" }}
                 >
                   {phase === "confirming" ? "Placing order in queue…" : monitoringMsg}
                 </p>

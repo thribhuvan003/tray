@@ -135,7 +135,7 @@ export function WalkInDialog({
           }}
         >
           <div>
-            <div style={{ fontFamily: "var(--font-newsreader), ui-serif, Georgia", fontSize: "20px", fontWeight: 500, color: "var(--kt-ink)" }}>
+            <div style={{ fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui", fontSize: "20px", fontWeight: 500, color: "var(--kt-ink)" }}>
               Walk-in <span style={{ fontStyle: "italic", color: "var(--kt-tomato)" }}>order</span>
             </div>
             <div style={{ fontFamily: "var(--font-jetbrains), ui-monospace, monospace", fontSize: "10px", color: "var(--kt-ink-3)", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: "2px" }}>
@@ -266,7 +266,7 @@ export function WalkInDialog({
               color: cart.size > 0 ? "var(--kt-cream)" : "var(--kt-ink-3)",
               border: "none",
               boxShadow: cart.size > 0 ? "0 3px 0 var(--kt-ink)" : "none",
-              fontFamily: "var(--font-manrope), ui-sans-serif, system-ui",
+              fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui",
               fontSize: "15px",
               fontWeight: 800,
               letterSpacing: "0.02em",

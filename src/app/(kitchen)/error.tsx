@@ -31,7 +31,7 @@ export default function KitchenError({ error, reset }: { error: Error & { digest
 
         <h1
           style={{
-            fontFamily: "var(--font-newsreader, serif)",
+            fontFamily: "var(--font-tray-body, serif)",
             fontStyle: "italic",
             fontWeight: 600,
             fontSize: "clamp(1.6rem, 4vw, 2.2rem)",
