@@ -20,14 +20,30 @@ for file in "$ROOT"/supabase/migrations/*.sql; do
 done
 
 psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
-  select public.place_order_checkout is not null;
-  select 1 from pg_proc where proname in (
-    'place_order_checkout',
-    'process_upi_credit',
-    'safe_capture_payment',
-    'atomic_decrement_stock'
-  )
-  having count(*) = 4;
+do \$\$
+declare
+  missing text;
+begin
+  select string_agg(required.name, ', ' order by required.name)
+    into missing
+  from (values
+    ('place_order_checkout'),
+    ('process_upi_credit'),
+    ('safe_capture_payment'),
+    ('atomic_decrement_stock')
+  ) as required(name)
+  where not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = required.name
+  );
+  if missing is not null then
+    raise exception 'missing functions: %', missing;
+  end if;
+end
+\$\$;
 " >/dev/null
 
 echo "local migrations applied; supabase-only warnings=$failed"
