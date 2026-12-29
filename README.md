@@ -1,26 +1,20 @@
 # Tray
 
-An ordering system for street stalls, tiffin centres, and canteens. Customers order from a browser, staff manage the queue, and owners keep track of their menu, stock, and sales. One deployment can serve independent stalls or several canteens within a college.
+**QR ordering for food stalls and canteens.** Customers order from a phone browser, the kitchen works through a live queue, and the money goes straight to the stall.
 
-[Live site](https://trayy.vercel.app) · [Set up a stall](https://trayy.vercel.app/get-started) · [Contributing](./CONTRIBUTING.md)
+[Live site](https://trayy.vercel.app) · [Customer demo](https://trayy.vercel.app/demo/student) · [Kitchen demo](https://trayy.vercel.app/demo/kitchen) · [Owner demo](https://trayy.vercel.app/demo/admin)
+
+[![CI](https://github.com/thribhuvan003/tray/actions/workflows/ci.yml/badge.svg)](https://github.com/thribhuvan003/tray/actions/workflows/ci.yml)
+
+![Tray landing page](./docs/screenshot.png)
 
 ## Why I built it
 
-Tray started from a simple problem in my college. During short lunch breaks, students could spend a large part of the break standing in the canteen queue just to order food.
-
-The first idea was simple: order from the classroom, pay online, reach the canteen, and collect when ready. Since a college can have several canteens, each needed its own menu, kitchen, dashboard, and isolated data within one application.
+At my college, a short lunch break could go entirely on the canteen queue. I wanted to order from the classroom and walk over when the food was ready. A college has several canteens, so each one needed its own menu, kitchen and private data inside one app.
 
 ## Try it
 
-These demos use sample data in your browser. No sign-in, real orders, or payments are involved.
-
-| Demo | What to try |
-| --- | --- |
-| [Customer menu](https://trayy.vercel.app/demo/student) | Add items, simulate a payment, and follow an order. |
-| [Kitchen board](https://trayy.vercel.app/demo/kitchen) | Move an order through preparation, ready, and collection. |
-| [Owner dashboard](https://trayy.vercel.app/demo/admin) | Explore orders, menu controls, and sales across sample stalls. |
-
-Open the demos in the same browser and select the same stall to follow an order across portals. They share local storage; production uses Supabase.
+The demos run on sample data in your browser. No sign-in, and nothing is charged. Open them in the same browser with the same stall to follow one order from phone to kitchen to owner.
 
 ## How it works
 
@@ -42,25 +36,17 @@ A customer screenshot or pickup code is not proof of payment. Duplicate Razorpay
 
 ## Architecture
 
-Next.js 15, React 19, TypeScript, and Tailwind CSS power the application. Supabase provides authentication, PostgreSQL, file storage, and Realtime. Vercel hosts the app; Upstash Redis provides distributed rate limiting.
-
 ![Tray architecture](./docs/architecture.svg)
 
-- **Tenant scope:** a stall or canteen is a tenant. Routes such as `/c/<slug>/menu` resolve that tenant; Supabase clients pass its ID through `x-tenant-id`. PostgreSQL row-level security uses the tenant context and user permissions.
-- **Access:** production order placement requires a signed-in customer. Staff and admin actions also check the user's role. Server-only service-role operations bypass RLS and must explicitly enforce tenant scope.
-- **Updates:** active portals subscribe to Realtime, with polling as a fallback. The browser-only demos are separate from this production path.
-- **Background work:** QStash can schedule order expiry and payment reconciliation. Resend handles optional transactional email.
+Next.js 15, React 19, TypeScript and Tailwind CSS on Vercel. Supabase provides auth, PostgreSQL, storage and Realtime. Upstash handles rate limits and scheduled jobs.
 
-Design decisions and their history are in [`docs/adr`](./docs/adr).
-
-### Engineering decisions
-
-- **Tenant isolation:** PostgreSQL RLS enforces access alongside server-side role and tenant checks.
-- **Payment correctness:** server verification and idempotent handling protect against repeated gateway events.
-- **Concurrent stock:** database functions and row locking coordinate inventory changes when orders compete for the same item.
-- **Auditability:** status logs, order events, and audit logs help investigate failures.
-
-Read the decisions on [multi-tenancy](./docs/adr/0001-multi-tenant-via-rls.md), [pickup codes](./docs/adr/0002-otp-at-ready.md), [scheduled jobs](./docs/adr/0003-qstash-scheduled-jobs.md), and [payment modes](./docs/adr/0004-payment-mode-direct-upi.md).
+| Problem | How it is handled | Decision |
+| --- | --- | --- |
+| Stalls must not see each other's data | PostgreSQL row-level security, plus role and tenant checks on the server. Service-role code skips RLS, so it filters by tenant itself. | [ADR 1](./docs/adr/0001-multi-tenant-via-rls.md) |
+| The right person collects the food | A four-digit code, shown once the order is ready | [ADR 2](./docs/adr/0002-otp-at-ready.md) |
+| Orders and payments that get stuck | Scheduled expiry and reconciliation | [ADR 3](./docs/adr/0003-qstash-scheduled-jobs.md) |
+| A gateway sends the same event twice | Signatures are checked and captures are idempotent | [ADR 4](./docs/adr/0004-payment-mode-direct-upi.md) |
+| Two orders want the last item | Database functions lock the stock row | [Migrations](./supabase/migrations) |
 
 ## Run locally
 
@@ -83,6 +69,7 @@ Edit `.env.local` before starting the app. Use your own development Supabase pro
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required for production builds and runtime. Development has an in-memory fallback. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | For Razorpay payments; start with test credentials and select Razorpay in the stall's payment settings. |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Optional email; the sender must be verified in Resend. |
+| `NVIDIA_API_KEY` | Optional. Turns on the "Ask about Tray" helper on the landing page. |
 | `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Optional scheduled jobs. |
 
 See [`.env.example`](./.env.example) for the template. Never put service-role, gateway, or webhook secrets in `NEXT_PUBLIC_*` variables.
@@ -121,7 +108,7 @@ pnpm landing:audit
 
 The landing audit captures desktop, tablet, and mobile layouts and checks accessibility. Set `DEMO_BASE` or `LANDING_BASE` to test another deployment; both scripts also accept `--base=https://example.com`.
 
-## Where to look
+## Repository layout
 
 | Path | Contents |
 | --- | --- |
@@ -133,10 +120,6 @@ The landing audit captures desktop, tablet, and mobile layouts and checks access
 | [`scripts`](./scripts) | Demo verification and landing-page browser checks |
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for development conventions and [SECURITY.md](./SECURITY.md) for private vulnerability reporting.
-
-## What I learned
-
-Tray started as a small idea to reduce a lunch queue. Building it forced me to think beyond the interface: tenant isolation, payment correctness, duplicate webhook events, concurrent inventory, realtime synchronization, failure handling, and auditability. Those engineering problems became the most valuable part of the project.
 
 ## License
 
