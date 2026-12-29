@@ -18,6 +18,7 @@ interface FormData {
   canteenName: string;
   canteenBuilding: string;
   upiVpa: string;
+  orderMode: string;
   opensAt: string;
   closesAt: string;
   adminName: string;
@@ -41,7 +42,7 @@ function validateStep1(data: FormData): FieldErrors {
 
 function validateStep2(data: FormData): FieldErrors {
   const errs: FieldErrors = {};
-  if (!data.canteenName.trim()) errs.canteenName = "Canteen name is required";
+  if (!data.canteenName.trim()) errs.canteenName = "Outlet name is required";
   return errs;
 }
 
@@ -61,8 +62,8 @@ function validateStep3(data: FormData): FieldErrors {
 
 function ProgressBar({ step }: { step: Step }) {
   const steps = [
-    { n: 1, label: "College" },
-    { n: 2, label: "Canteen" },
+    { n: 1, label: "Place" },
+    { n: 2, label: "Counter" },
     { n: 3, label: "Admin account" },
   ];
   return (
@@ -83,14 +84,14 @@ function ProgressBar({ step }: { step: Step }) {
                 transition: "all 0.2s",
                 background:
                   step > s.n
-                    ? "#e60000"
+                    ? "#c9251b"
                     : step === s.n
-                    ? "#e60000"
+                    ? "#c9251b"
                     : "transparent",
                 color:
                   step >= s.n ? "#fff" : "var(--gs-ink-muted)",
                 border:
-                  step >= s.n ? "2px solid #e60000" : "2px solid var(--gs-line)",
+                  step >= s.n ? "2px solid #c9251b" : "2px solid var(--gs-line)",
               }}
             >
               {step > s.n ? (
@@ -119,7 +120,7 @@ function ProgressBar({ step }: { step: Step }) {
               style={{
                 flex: 1,
                 height: 2,
-                background: step > s.n ? "#e60000" : "var(--gs-line)",
+                background: step > s.n ? "#c9251b" : "var(--gs-line)",
                 transition: "background 0.3s",
                 marginBottom: 20,
                 marginLeft: 8,
@@ -154,7 +155,7 @@ function Field({
         <span style={{ fontSize: 12, color: "var(--gs-ink-muted)" }}>{hint}</span>
       )}
       {error && (
-        <span style={{ fontSize: 12, color: "#ef5749", display: "flex", alignItems: "center", gap: 4 }}>
+        <span role="alert" style={{ fontSize: 12, color: "#b42318", display: "flex", alignItems: "center", gap: 4 }}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <circle cx="6" cy="6" r="5" stroke="#ef5749" strokeWidth="1.5" />
             <path d="M6 4v3M6 8.5v.01" stroke="#ef5749" strokeWidth="1.5" strokeLinecap="round" />
@@ -252,6 +253,7 @@ function Step1({
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <Field label="Institution name" error={errors.institutionName}>
         <TextInput
+          aria-label="Institution name"
           placeholder="e.g. IIT Bombay, Hotel Taj, Infosys Campus"
           value={data.institutionName}
           onChange={(e) => onChange("institutionName", e.target.value)}
@@ -262,11 +264,14 @@ function Step1({
 
       <Field label="Institution type" error={errors.institutionType}>
         <SelectInput
+          aria-label="Institution type"
+          name="institutionType"
           value={data.institutionType}
           onChange={(e) => handleTypeChange(e.target.value)}
           error={errors.institutionType}
         >
           <option value="">Select type…</option>
+          <option value="street_stalls">Street Food Stall / Tiffin Center</option>
           <option value="college_university">College / University</option>
           <option value="school">School</option>
           <option value="corporate_campus">Corporate Campus</option>
@@ -279,6 +284,7 @@ function Step1({
 
       <Field label="City" error={errors.city}>
         <TextInput
+          aria-label="City"
           placeholder="e.g. Mumbai, Delhi, Bengaluru"
           value={data.city}
           onChange={(e) => onChange("city", e.target.value)}
@@ -295,6 +301,7 @@ function Step1({
           <div style={{ position: "relative" }}>
             <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--gs-ink-muted)", fontSize: 14, pointerEvents: "none" }}>@</span>
             <input
+              aria-label="Institution email domain"
               style={{ ...inputStyle, paddingLeft: 28 }}
               placeholder="iitb.ac.in"
               value={data.emailDomain}
@@ -315,8 +322,8 @@ function Step1({
           }}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ marginTop: 1, flexShrink: 0 }}>
-            <circle cx="8" cy="8" r="7" stroke="#e60000" strokeWidth="1.5" />
-            <path d="M8 5v4M8 10.5v.01" stroke="#e60000" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="8" cy="8" r="7" stroke="#c9251b" strokeWidth="1.5" />
+            <path d="M8 5v4M8 10.5v.01" stroke="#c9251b" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           <p style={{ margin: 0, fontSize: 13, color: "rgba(22,163,74,0.95)", lineHeight: 1.5 }}>
             <strong>Open access</strong> — any signed-in user can order here. No email domain required.
@@ -340,9 +347,10 @@ function Step2({
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <Field label="Canteen name" error={errors.canteenName}>
+      <Field label="Outlet name" error={errors.canteenName}>
         <TextInput
-          placeholder="e.g. Main Canteen, Block A Mess, Cafeteria"
+          aria-label="Outlet name"
+          placeholder="e.g. Guru Meals, Block A Mess, Anna's Chaat"
           value={data.canteenName}
           onChange={(e) => onChange("canteenName", e.target.value)}
           error={errors.canteenName}
@@ -350,9 +358,10 @@ function Step2({
         />
       </Field>
 
-      <Field label="Location on campus" error={errors.canteenBuilding}>
+      <Field label="Landmark or location" error={errors.canteenBuilding}>
         <TextInput
-          placeholder="e.g. Academic Block, Ground Floor, Building C"
+          aria-label="Landmark or location"
+          placeholder="e.g. Near PG gate no. 2, MG Road, Building C"
           value={data.canteenBuilding}
           onChange={(e) => onChange("canteenBuilding", e.target.value)}
           error={errors.canteenBuilding}
@@ -361,18 +370,68 @@ function Step2({
 
       <Field
         label="UPI address (VPA)"
-        hint="e.g. canteen@okaxis — students will pay directly to this VPA. Optional."
+        hint="e.g. canteen@okaxis — customers pay directly to this VPA. Optional."
       >
         <TextInput
+          aria-label="UPI address"
           placeholder="canteen@okaxis"
           value={data.upiVpa}
           onChange={(e) => onChange("upiVpa", e.target.value)}
         />
       </Field>
 
+      <Field label="How do you run orders?">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 10 }}>
+          {([
+            {
+              value: "kitchen_flow",
+              title: "Kitchen board",
+              desc: "Staff work each order on a screen — accept, prepare, mark ready, verify pickup. Best if you have kitchen staff.",
+            },
+            {
+              value: "token_prepaid",
+              title: "Token counter — no kitchen screen",
+              desc: "Paid orders confirm themselves; the customer's phone shows a token number to show at the counter. Best for a one- or two-person stall.",
+            },
+          ] as const).map((opt) => {
+            const active = data.orderMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => onChange("orderMode", opt.value)}
+                style={{
+                  textAlign: "left",
+                  padding: "13px 15px",
+                  borderRadius: 10,
+                  border: active ? "1.5px solid #0a4a5e" : "1px solid rgba(34,31,24,0.2)",
+                  background: active ? "rgba(29,63,191,0.05)" : "#fff",
+                  cursor: "pointer",
+                  transition: "border-color .15s, background .15s",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 3 }}>
+                  <span
+                    aria-hidden
+                    style={{
+                      width: 15, height: 15, borderRadius: "50%", flexShrink: 0,
+                      border: active ? "4px solid #0a4a5e" : "2px solid rgba(34,31,24,0.35)",
+                      transition: "border .15s",
+                    }}
+                  />
+                  <span style={{ fontWeight: 700, fontSize: 14.5 }}>{opt.title}</span>
+                </div>
+                <p style={{ margin: "0 0 0 24px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(34,31,24,0.6)" }}>{opt.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <Field label="Opens at">
           <input
+            aria-label="Opening time"
             type="time"
             style={inputStyle}
             value={data.opensAt}
@@ -381,6 +440,7 @@ function Step2({
         </Field>
         <Field label="Closes at">
           <input
+            aria-label="Closing time"
             type="time"
             style={inputStyle}
             value={data.closesAt}
@@ -409,6 +469,7 @@ function Step3({
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <Field label="Your name" error={errors.adminName}>
         <TextInput
+          aria-label="Your name"
           placeholder="Full name"
           value={data.adminName}
           onChange={(e) => onChange("adminName", e.target.value)}
@@ -420,6 +481,7 @@ function Step3({
 
       <Field label="Your email" error={errors.adminEmail}>
         <TextInput
+          aria-label="Your email"
           type="email"
           placeholder="you@example.com"
           value={data.adminEmail}
@@ -432,6 +494,7 @@ function Step3({
       <Field label="Create password" error={errors.adminPassword} hint="Minimum 8 characters">
         <div style={{ position: "relative" }}>
           <input
+            aria-label="Create password"
             type={showPassword ? "text" : "password"}
             style={{ ...inputStyle, paddingRight: 44, ...(errors.adminPassword ? { borderColor: "#ef5749" } : {}) }}
             placeholder="At least 8 characters"
@@ -470,7 +533,7 @@ function Step3({
 function Sidebar() {
   const portals = [
     {
-      color: "#e60000",
+      color: "#c9251b",
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
@@ -478,8 +541,8 @@ function Sidebar() {
           <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
         </svg>
       ),
-      label: "Student portal",
-      desc: "Students browse the menu, pay by UPI, and collect with a 4-digit code.",
+      label: "Customer portal",
+      desc: "Customers browse the menu, pay by UPI, and collect with a 4-digit code.",
     },
     {
       color: "#d52821",
@@ -570,8 +633,8 @@ function Sidebar() {
                 width: 18,
                 height: 18,
                 borderRadius: "50%",
-                background: "#e6000018",
-                color: "#e60000",
+                background: "#c9251b18",
+                color: "#c9251b",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -579,7 +642,7 @@ function Sidebar() {
               }}
             >
               <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                <path d="M2 5l2.5 2.5L8 2.5" stroke="#e60000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M2 5l2.5 2.5L8 2.5" stroke="#c9251b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
             <span style={{ fontSize: 13, color: "var(--gs-ink-muted)" }}>{item}</span>
@@ -600,6 +663,7 @@ const INITIAL_FORM: FormData = {
   canteenName: "",
   canteenBuilding: "",
   upiVpa: "",
+  orderMode: "kitchen_flow",
   opensAt: "08:00",
   closesAt: "20:00",
   adminName: "",
@@ -608,16 +672,17 @@ const INITIAL_FORM: FormData = {
 };
 
 const STEP_TITLES: Record<Step, { title: string; subtitle: string }> = {
-  1: { title: "Tell us about your college or institution", subtitle: "We'll set up your account around it." },
-  2: { title: "Set up your first canteen", subtitle: "You can add more canteens from the admin console later." },
+  1: { title: "Tell us about your place", subtitle: "A street corner, a campus, an office — we'll set up your account around it." },
+  2: { title: "Set up your first counter", subtitle: "You can add more counters from the admin console later." },
   3: { title: "Create your admin account", subtitle: "This is the account you'll use to manage everything." },
 };
 
-export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { isNewUser?: boolean; isSignedIn?: boolean } = {}) {
+export function GetStartedWizard({ isNewUser = false, isSignedIn = false, initialStallName = "" }: { isNewUser?: boolean; isSignedIn?: boolean; initialStallName?: string } = {}) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
-  const [formData, setFormData] = useState<FormData>(INITIAL_FORM);
+  const [formData, setFormData] = useState<FormData>(() => ({ ...INITIAL_FORM, canteenName: initialStallName }));
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [stepAttempted, setStepAttempted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -627,19 +692,28 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
   }
 
   function handleNext() {
+    setStepAttempted(true);
     const validate = step === 1 ? validateStep1 : step === 2 ? validateStep2 : validateStep3;
     const errs = validate(formData);
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
     setErrors({});
-    if (step < 3) setStep((prev) => (prev + 1) as Step);
+    if (step < 3) {
+      setStepAttempted(false);
+      setStep((prev) => (prev + 1) as Step);
+    }
   }
 
   function handleBack() {
-    if (step > 1) setStep((prev) => (prev - 1) as Step);
+    if (step > 1) {
+      setErrors({});
+      setStepAttempted(false);
+      setStep((prev) => (prev - 1) as Step);
+    }
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setStepAttempted(true);
     const errs = validateStep3(formData);
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
     setErrors({});
@@ -654,6 +728,7 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
         canteenName: formData.canteenName,
         canteenBuilding: formData.canteenBuilding.trim() || null,
         upiVpa: formData.upiVpa.trim() || null,
+        orderMode: formData.orderMode === "token_prepaid" ? "token_prepaid" : "kitchen_flow",
         opensAt: formData.opensAt || null,
         closesAt: formData.closesAt || null,
         adminEmail: formData.adminEmail,
@@ -701,38 +776,39 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
   }
 
   const title = STEP_TITLES[step];
+  const visibleErrors = stepAttempted ? errors : {};
 
   return (
     <>
       <style>{`
         .gs-root {
-          --gs-bg: #f8f9fa;
+          --gs-bg: #f6faf8;
           --gs-surface: #ffffff;
           --gs-line: rgba(10, 22, 40, 0.1);
-          --gs-ink: #0a1628;
-          --gs-ink-muted: rgba(10, 22, 40, 0.55);
+          --gs-ink: #0a242d;
+            --gs-ink-muted: rgba(10, 22, 40, 0.72);
         }
         @media (prefers-color-scheme: dark) {
           .gs-root {
-            --gs-bg: #0a0d12;
-            --gs-surface: #0f131a;
+            --gs-bg: #06323f;
+            --gs-surface: #0a4a5e;
             --gs-line: rgba(255, 255, 255, 0.1);
             --gs-ink: #e8ecf2;
-            --gs-ink-muted: rgba(232, 236, 242, 0.55);
+              --gs-ink-muted: rgba(232, 236, 242, 0.72);
           }
         }
         html.dark .gs-root {
-          --gs-bg: #0a0d12;
-          --gs-surface: #0f131a;
+          --gs-bg: #06323f;
+          --gs-surface: #0a4a5e;
           --gs-line: rgba(255, 255, 255, 0.1);
           --gs-ink: #e8ecf2;
-          --gs-ink-muted: rgba(232, 236, 242, 0.55);
+            --gs-ink-muted: rgba(232, 236, 242, 0.72);
         }
-        .gs-input:focus { border-color: #e60000 !important; box-shadow: 0 0 0 3px rgba(230,0,0,0.10); }
+        .gs-input:focus { border-color: #c9251b !important; box-shadow: 0 0 0 3px rgba(201,37,27,0.14); }
         .gs-btn-primary {
           height: 48px;
           border-radius: 12px;
-          background: #e60000;
+          background: #c9251b;
           color: #fff;
           border: none;
           font-size: 15px;
@@ -745,7 +821,7 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
           gap: 8px;
           flex: 1;
         }
-        .gs-btn-primary:hover:not(:disabled) { background: #0052cc; }
+        .gs-btn-primary:hover:not(:disabled) { background: #a81c13; }
         .gs-btn-primary:active:not(:disabled) { transform: scale(0.98); }
         .gs-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
         .gs-btn-secondary {
@@ -787,7 +863,7 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
         }}>
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
             <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="8" fill="#e60000" />
+              <rect width="28" height="28" rx="8" fill="#c9251b" />
               <rect x="6" y="10" width="16" height="2.5" rx="1.25" fill="white" />
               <rect x="8" y="14.5" width="12" height="2.5" rx="1.25" fill="white" />
               <rect x="10" y="19" width="8" height="2.5" rx="1.25" fill="white" />
@@ -795,7 +871,7 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
             <span style={{ fontWeight: 700, fontSize: 16, color: "var(--gs-ink)", letterSpacing: "-0.02em" }}>Tray</span>
           </Link>
           <Link href="/login" style={{ fontSize: 13, color: "var(--gs-ink-muted)", textDecoration: "none" }}>
-            Already have an account? <span style={{ color: "#e60000", fontWeight: 600 }}>Sign in</span>
+            Already have an account? <span style={{ color: "#c9251b", fontWeight: 600 }}>Sign in</span>
           </Link>
         </header>
 
@@ -850,9 +926,9 @@ export function GetStartedWizard({ isNewUser = false, isSignedIn = false }: { is
               </p>
 
               <form onSubmit={handleSubmit} noValidate>
-                {step === 1 && <Step1 data={formData} errors={errors} onChange={handleChange} />}
-                {step === 2 && <Step2 data={formData} errors={errors} onChange={handleChange} />}
-                {step === 3 && <Step3 data={formData} errors={errors} onChange={handleChange} />}
+                {step === 1 && <Step1 data={formData} errors={visibleErrors} onChange={handleChange} />}
+                {step === 2 && <Step2 data={formData} errors={visibleErrors} onChange={handleChange} />}
+                {step === 3 && <Step3 data={formData} errors={visibleErrors} onChange={handleChange} />}
 
                 {submitError && (
                   <div

@@ -2,16 +2,19 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Mukta has no italics; stay upright instead of a fake slant. */
+html { font-synthesis-style: none; }
+
 /* ────────────────────────────────────────────────────────────────────
    THEME TOKENS — Tailwind v4 @theme exposes CSS vars + utility classes.
    Default theme = landing. Each portal swaps a subset via data-portal.
    ──────────────────────────────────────────────────────────────────── */
 @theme {
   /* Type */
-  --font-sans: var(--portal-font-sans, "Inter", ui-sans-serif, system-ui);
-  --font-display: var(--portal-font-display, "Fraunces", ui-serif, Georgia);
-  --font-serif: "Fraunces", ui-serif, Georgia;
-  --font-mono: var(--portal-font-mono, "JetBrains Mono", ui-monospace, Menlo, monospace);
+  --font-sans: var(--portal-font-sans, var(--font-tray-body), ui-sans-serif, system-ui);
+  --font-display: var(--portal-font-display, var(--font-tray-body), ui-sans-serif, system-ui);
+  --font-serif: var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-mono: var(--portal-font-mono, var(--font-jetbrains), ui-monospace, Menlo, monospace);
 
   /* Student — ocean */
   --color-ocean-50:  #eaf3fb;
@@ -48,8 +51,8 @@
   --color-graphite-300: #a3acbd;
   --color-graphite-200: #e8ecf2;
   --color-graphite-100: #f4f6fa;
-  --color-lime-DEFAULT: #d2fb50;
-  --color-lime-dim:     #b4dc3a;
+  --color-lime-DEFAULT: #1b6b3a; /* money green — not neon chartreuse */
+  --color-lime-dim:     #145230;
   --color-amber-DEFAULT:#ffae29;
   --color-mint-DEFAULT: #3fe6a3;
   --color-rose-DEFAULT: #ff6166;
@@ -120,6 +123,41 @@
   0%   { opacity: 0; }
   100% { opacity: 1; }
 }
+/* Hero LCP entrance — CSS-only so the headline/subtitle paint on first frame
+   without waiting for framer/gsap to hydrate. Runs immediately, no JS gating. */
+@keyframes tl-hero-rise {
+  0%   { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.tl-hero-rise {
+  animation: tl-hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tl-hero-rise-delay {
+  animation: tl-hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+/* Editorial line-mask reveal — each headline line wipes up from its own clip.
+   Premium, restrained, fires once. Delays set inline per line. */
+.tl-line { display: block; overflow: hidden; padding-bottom: 0.16em; margin-bottom: -0.08em; }
+.tl-line-in {
+  display: inline-block;
+  transform: translateY(110%);
+  animation: tl-line-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes tl-line-rise {
+  0%   { transform: translateY(110%); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-line-in { transform: none; animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-hero-rise,
+  .tl-hero-rise-delay {
+    animation: none;
+  }
+}
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   15%       { transform: translateX(-8px); }
@@ -130,24 +168,74 @@
   90%       { transform: translateX(3px); }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   TRAY PRODUCT DNA — one brand across student · kitchen · admin · login
+   Fight Zomato on clarity: warm paper, ink, tomato action, money green.
+   Type roles (max 3): display · body · mono — same family stack everywhere.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  --tray-paper:       #fdf8f0;
+  --tray-paper-2:     #f4efe6;
+  --tray-ink:         #1a1410;
+  --tray-ink-2:       #3d342c;
+  --tray-ink-3:       #6b5f54;
+  --tray-line:        rgba(26, 20, 16, 0.10);
+  --tray-line-2:      rgba(26, 20, 16, 0.18);
+  --tray-signal:      #d52821; /* primary CTA — food red */
+  --tray-signal-2:    #a31810;
+  --tray-signal-soft: rgba(213, 40, 33, 0.10);
+  --tray-money:       #1b6b3a; /* paid / open / success */
+  --tray-money-soft:  rgba(27, 107, 58, 0.10);
+  --tray-mustard:     #c69214;
+  --tray-touch:       48px; /* min tap target */
+
+  /* Default portal type = product DNA (overridden per portal only if needed) */
+  --portal-font-sans:    var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-display: var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-mono:    var(--font-jetbrains), ui-monospace, Menlo, monospace;
+}
+
 /* ─── Portal overrides ─── */
 [data-portal="student"] {
-  --portal-font-sans:    var(--font-jakarta), var(--font-geist), ui-sans-serif, system-ui;
-  /* Elegant editorial serif for student headings (premium 2026 look). Body stays
-     clean sans (--portal-font-sans) — one serif + one sans, no font mixing. */
-  --portal-font-display: var(--font-instrument-serif), ui-serif, Georgia;
-  --color-primary:       var(--color-ocean-500);
-  --scrollbar-thumb:       rgba(26, 26, 25, 0.18);
-  --scrollbar-thumb-hover: rgba(26, 26, 25, 0.28);
+  /* Same DNA as kitchen/admin — student menu must feel like Tray, not a blue SaaS app */
+  --portal-font-sans:    var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-display: var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-mono:    var(--font-jetbrains), ui-monospace, Menlo, monospace;
+
+  --font-display-ns: var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-title-ns:   var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-body-ns:    var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-num-ns:     var(--font-jetbrains), ui-monospace, monospace;
+
+  --color-paper:         var(--tray-paper);
+  --color-paper-dim:     var(--tray-paper-2);
+  --color-ink:           var(--tray-ink);
+  --color-line:          var(--tray-line);
+  --color-line-strong:   var(--tray-line-2);
+  --color-primary:       var(--tray-signal);
+  /* Map old ocean scale → tomato so existing student components stay coherent */
+  --color-ocean-50:      #fbe9e7;
+  --color-ocean-100:     #f7c8c2;
+  --color-ocean-200:     #f0a39b;
+  --color-ocean-300:     #e85a4f;
+  --color-ocean-400:     #df3d32;
+  --color-ocean-500:     #d52821;
+  --color-ocean-600:     #b51b15;
+  --color-ocean-700:     #8f1410;
+  --color-ocean-900:     #2a160a;
+
+  --scrollbar-thumb:       rgba(26, 20, 16, 0.18);
+  --scrollbar-thumb-hover: rgba(26, 20, 16, 0.28);
 }
 [data-portal="kitchen"] {
-  --portal-font-sans:    var(--font-jakarta), var(--font-geist), ui-sans-serif, system-ui;
-  --portal-font-display: var(--font-newsreader), ui-serif, Georgia;
+  --portal-font-sans:    var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-display: var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-mono:    var(--font-jetbrains), ui-monospace, Menlo, monospace;
   --color-primary:       var(--kt-tomato);
   --scrollbar-thumb:       rgba(42, 22, 10, 0.18);
   --scrollbar-thumb-hover: rgba(42, 22, 10, 0.28);
 
-  /* Kitchen design-spec variables — matches kitchen.html exactly */
+  /* Kitchen tickets — cream pass, same ink/signal DNA */
   --kt-cream:        #f4e6c1;
   --kt-cream-2:      #efdba4;
   --kt-cream-3:      #faecc3;
@@ -197,7 +285,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(-10deg);
-  font-family: var(--font-newsreader), ui-serif, Georgia;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 0.1em;
@@ -211,54 +299,54 @@
   animation: stampIn 0.35s cubic-bezier(0.5, 1.5, 0.5, 1);
 }
 [data-portal="admin"] {
-  --portal-font-sans:    var(--font-jakarta), var(--font-geist), ui-sans-serif, system-ui;
-  --portal-font-display: var(--font-fraunces), ui-serif, Georgia;
+  /* Same type stack as kitchen/student — one product, not three SaaS skins */
+  --portal-font-sans:    var(--font-tray-body), ui-sans-serif, system-ui;
+  --portal-font-display: var(--font-tray-body), ui-sans-serif, system-ui;
   --portal-font-mono:    var(--font-jetbrains), ui-monospace, Menlo, monospace;
 
-  /* Universal scrollbar settings */
-  --scrollbar-thumb:       rgba(26, 26, 25, 0.18);
-  --scrollbar-thumb-hover: rgba(26, 26, 25, 0.28);
+  --scrollbar-thumb:       rgba(26, 20, 16, 0.18);
+  --scrollbar-thumb-hover: rgba(26, 20, 16, 0.28);
 
-  /* Primary branding */
+  /* Primary = money green on light (hisaab); signal red for danger/CTA accents */
   --color-primary:         var(--admin-lime);
 
-  /* Admin Bright (Light) Theme - Inverted Graphite & Warm Pulp */
-  --color-graphite-900: #FDFBF7; /* Dashboard background */
-  --color-graphite-800: #F6F3EB; /* Sidebar background */
-  --color-graphite-700: #EAE5DA; /* Card backgrounds/hover */
-  --color-graphite-600: #DFD9CD; /* Form elements / borders */
-  --color-graphite-500: #908879; /* Extra muted / labels */
-  --color-graphite-400: #7D766A; /* Muted text / helper text */
-  --color-graphite-300: #5E5950; /* Body text */
-  --color-graphite-200: #444440; /* Strong body / subheadings */
-  --color-graphite-100: #1A1A19; /* Primary text / headings */
+  /* Warm paper admin (street ledger) — not cold graphite SaaS */
+  --color-graphite-900: #fdf8f0;
+  --color-graphite-800: #f4efe6;
+  --color-graphite-700: #eae3d6;
+  --color-graphite-600: #ddd4c4;
+  --color-graphite-500: #908879;
+  --color-graphite-400: #6b5f54;
+  --color-graphite-300: #4a4038;
+  --color-graphite-200: #2e2822;
+  --color-graphite-100: #1a1410;
 
   --admin-bg:          var(--color-graphite-900);
   --admin-bg-2:        var(--color-graphite-800);
   --admin-bg-3:        var(--color-graphite-700);
   --admin-bg-4:        var(--color-graphite-600);
-  --admin-bg-card:     #FFFFFF;
-  --admin-line:        rgba(26, 26, 25, 0.08);
-  --admin-line-2:      rgba(26, 26, 25, 0.15);
-  --admin-line-3:      rgba(26, 26, 25, 0.25);
+  --admin-bg-card:     #fffdf8;
+  --admin-line:        rgba(26, 20, 16, 0.10);
+  --admin-line-2:      rgba(26, 20, 16, 0.16);
+  --admin-line-3:      rgba(26, 20, 16, 0.26);
   --admin-ink:         var(--color-graphite-100);
   --admin-ink-2:       var(--color-graphite-200);
   --admin-ink-3:       var(--color-graphite-400);
   --admin-ink-4:       var(--color-graphite-500);
 
-  --admin-lime:        #8fb305; /* A readable chartreuse green for light bg */
-  --admin-lime-2:      #769404;
-  --admin-lime-soft:   rgba(143, 179, 5, 0.08);
-  --admin-amber:       #d97706;
-  --admin-amber-soft:  rgba(217, 119, 6, 0.08);
-  --admin-rose:        #dc2626;
-  --admin-rose-soft:   rgba(220, 38, 38, 0.08);
-  --admin-mint:        #059669;
-  --admin-mint-soft:   rgba(5, 150, 105, 0.08);
-  --admin-sky:         #0284c7;
-  --admin-sky-soft:    rgba(2, 132, 199, 0.08);
-  --admin-violet:      #7c3aed;
-  --admin-violet-soft: rgba(124, 58, 237, 0.08);
+  --admin-lime:        #1b6b3a; /* money green — readable on paper */
+  --admin-lime-2:      #145230;
+  --admin-lime-soft:   rgba(27, 107, 58, 0.10);
+  --admin-amber:       #c69214;
+  --admin-amber-soft:  rgba(198, 146, 20, 0.12);
+  --admin-rose:        #d52821;
+  --admin-rose-soft:   rgba(213, 40, 33, 0.10);
+  --admin-mint:        #1b6b3a;
+  --admin-mint-soft:   rgba(27, 107, 58, 0.10);
+  --admin-sky:         #0c4a6e;
+  --admin-sky-soft:    rgba(12, 74, 110, 0.08);
+  --admin-violet:      #5b21b6;
+  --admin-violet-soft: rgba(91, 33, 182, 0.08);
 }
 
 /* ─── Admin DARK theme ───────────────────────────────────────────────────────
@@ -268,42 +356,57 @@
    token-based element. Components must use these tokens (not hardcoded hex) for
    the toggle to reach them. */
 html.dark [data-portal="admin"] {
-  --color-graphite-900: #0a0d12; /* dashboard background */
-  --color-graphite-800: #0f131a; /* sidebar background */
-  --color-graphite-700: #161b25; /* card background/hover */
-  --color-graphite-600: #1c2230; /* form elements / borders */
-  --color-graphite-500: #3f4756;
-  --color-graphite-400: #646d80; /* muted text */
-  --color-graphite-300: #a3acbd; /* body text */
-  --color-graphite-200: #e8ecf2; /* strong body / subheadings */
-  --color-graphite-100: #f4f6fa; /* primary text / headings */
+  --color-graphite-900: #12100e;
+  --color-graphite-800: #1a1612;
+  --color-graphite-700: #24201b;
+  --color-graphite-600: #2e2923;
+  --color-graphite-500: #5c534a;
+  --color-graphite-400: #8a7f74;
+  --color-graphite-300: #c4bbb0;
+  --color-graphite-200: #e8e2d8;
+  --color-graphite-100: #faf6ef;
 
   --admin-bg:          var(--color-graphite-900);
   --admin-bg-2:        var(--color-graphite-800);
   --admin-bg-3:        var(--color-graphite-700);
   --admin-bg-4:        var(--color-graphite-600);
-  --admin-bg-card:     #0f131b;
-  --admin-line:        rgba(255, 255, 255, 0.07);
-  --admin-line-2:      rgba(255, 255, 255, 0.13);
-  --admin-line-3:      rgba(255, 255, 255, 0.20);
+  --admin-bg-card:     #1c1814;
+  --admin-line:        rgba(250, 246, 239, 0.08);
+  --admin-line-2:      rgba(250, 246, 239, 0.14);
+  --admin-line-3:      rgba(250, 246, 239, 0.22);
   --admin-ink:         var(--color-graphite-100);
   --admin-ink-2:       var(--color-graphite-200);
   --admin-ink-3:       var(--color-graphite-400);
   --admin-ink-4:       var(--color-graphite-500);
 
-  --admin-lime:        #d2fb50; /* neon chartreuse pops on dark */
-  --admin-lime-2:      #b4dc3a;
-  --admin-lime-soft:   rgba(210, 251, 80, 0.12);
-  --admin-amber:       #ffae29;
-  --admin-amber-soft:  rgba(255, 174, 41, 0.12);
-  --admin-rose:        #ff6b6b;
-  --admin-rose-soft:   rgba(255, 107, 107, 0.12);
-  --admin-mint:        #3fe6a3;
-  --admin-mint-soft:   rgba(63, 230, 163, 0.12);
-  --admin-sky:         #5cb1ff;
-  --admin-sky-soft:    rgba(92, 177, 255, 0.12);
-  --admin-violet:      #a78bfa;
-  --admin-violet-soft: rgba(167, 139, 250, 0.12);
+  --admin-lime:        #6dca7a; /* money green on dark */
+  --admin-lime-2:      #4aad5a;
+  --admin-lime-soft:   rgba(109, 202, 122, 0.14);
+  --admin-amber:       #e3a02a;
+  --admin-amber-soft:  rgba(227, 160, 42, 0.14);
+  --admin-rose:        #ef5749;
+  --admin-rose-soft:   rgba(239, 87, 73, 0.14);
+  --admin-mint:        #6dca7a;
+  --admin-mint-soft:   rgba(109, 202, 122, 0.12);
+  --admin-sky:         #7eb8e8;
+  --admin-sky-soft:    rgba(126, 184, 232, 0.12);
+  --admin-violet:      #b4a0e8;
+  --admin-violet-soft: rgba(180, 160, 232, 0.12);
+}
+
+/* Shared product utilities — touch + type */
+[data-portal] .font-display,
+[data-portal] h1,
+[data-portal] h2 {
+  font-family: var(--portal-font-display);
+}
+[data-portal] .tabular,
+[data-portal] .font-mono {
+  font-family: var(--portal-font-mono);
+}
+[data-portal] a,
+[data-portal] button {
+  min-height: 0; /* components set their own; avoid breaking icons */
 }
 
 /* ─── Dark-mode token overrides ─── */
@@ -354,6 +457,19 @@ html.dark [data-portal="student"][data-allow-dark="true"] {
 [data-portal] select,
 [data-portal] button {
   font-family: var(--font-sans) !important;
+}
+
+/* Student portal: the shared --font-sans indirection resolves at :root (→ Inter)
+   before the portal override applies, so bind the role fonts DIRECTLY here.
+   Headings/titles/prices set their own font inline and still win. */
+[data-portal="student"] {
+  font-family: var(--font-body-ns);
+}
+[data-portal="student"] input,
+[data-portal="student"] textarea,
+[data-portal="student"] select,
+[data-portal="student"] button {
+  font-family: var(--font-body-ns) !important;
 }
 
 /* Beautiful curved select styling for Admin Portal */
@@ -487,12 +603,12 @@ select option {
 .mono { font-family: var(--font-mono); font-feature-settings: "ss01","cv01","cv02"; }
 
 .it {
-  font-family: var(--font-instrument-serif), serif !important;
+  font-family: var(--font-tray-body), sans-serif !important;
   font-style: italic !important;
   font-weight: 400 !important;
 }
 .dot {
-  font-family: var(--font-instrument-serif), serif !important;
+  font-family: var(--font-tray-body), sans-serif !important;
   font-style: italic !important;
   font-weight: 400 !important;
   color: var(--color-ocean-500) !important;
@@ -522,57 +638,356 @@ select option {
    ════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --tray-bg:      #F4EFE6;
-  --tray-surface: #E8DFD0;
-  --tray-ink:     #1A1A19;
-  --tray-muted:   #78716C;
-  --tray-clay:    #E60000;
-  --tray-green:   #16A34A;
-  --tray-border:  rgba(26, 26, 25, 0.12);
-  --tray-cream:   #F4EFE6;
-  --tray-shadow:  rgba(26, 26, 25, 0.08);
+  --tray-bg:      #eef2ed;
+  --tray-surface: #dde6df;
+  --tray-surface-strong: #fbfcf8;
+  --tray-ink:     #101419;
+  --tray-muted:   #56626a;
+  --tray-accent:  #155f47;
+  --tray-clay:    #c14822;
+  --tray-blue:    #244ed8;
+  --tray-green:   #155f47;
+  --tray-border:  rgba(16, 20, 25, 0.11);
+  --tray-border-strong: rgba(16, 20, 25, 0.22);
+  --tray-cream:   #fbfcf8;
+  --tray-shadow:  rgba(16, 20, 25, 0.08);
 
-  --font-display-cond: var(--font-fraunces), serif;
-  --font-editorial: var(--font-fraunces), serif;
-  --font-ui:        var(--font-barlow), system-ui, sans-serif;
-  --font-code:      var(--font-dm-mono), var(--font-jetbrains), ui-monospace, monospace;
+  --font-display-cond: var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-editorial: var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-ui:        var(--font-tray-body), system-ui, sans-serif;
+  --font-code:      var(--font-jetbrains), ui-monospace, monospace;
 }
 
-/* Student portal — Theme H: Vintage Editorial Pulp */
-[data-portal="student"] {
-  --color-paper:     #F4EFE6;
-  --color-paper-dim: #E8DFD0;
-  --color-ink:       #1A1A19;
-  --color-line:      rgba(26, 26, 25, 0.12);
-  --color-line-strong: rgba(26, 26, 25, 0.24);
-  --color-ocean-50:  #fef2f2;
-  --color-ocean-100: #fee2e2;
-  --color-ocean-200: #fecaca;
-  --color-ocean-300: #fca5a5;
-  --color-ocean-400: #ef4444;
-  --color-ocean-500: #e60000;
-  --color-ocean-600: #dc2626;
-  --color-ocean-700: #b91c1c;
-  --color-ocean-900: #7f1d1d;
+/* Landing-only type stack — distinctive, designer-grade (Fontshare, self-hosted).
+   Clash Display (display + accent) · Switzer (UI/body) · Space Mono (labels).
+   Repointed page-wide for the landing; excluded sections inherit the family but
+   keep their own layout. */
+.tray-landing {
+  --font-hero-display: var(--font-tray-body), system-ui, sans-serif;
+  --font-hero-accent:  var(--font-tray-body), system-ui, sans-serif;
+  --font-hero-ui:      var(--font-tray-body), system-ui, sans-serif;
+  --font-hero-mono:    var(--font-jetbrains), ui-monospace, monospace;
+  --font-hero-punch:   var(--font-tray-body), system-ui, sans-serif;
+  --font-editorial:    var(--font-hero-display);
+  --font-ui:           var(--font-hero-ui);
+  --font-code:         var(--font-hero-mono);
+  --tray-nav-h:        4.25rem;
+  --tray-radius-sm:    4px;
+  --tray-radius-md:    6px;
+  --tray-underline:    var(--tray-clay);
+  --tray-ease-snap:    cubic-bezier(0.16, 1, 0.3, 1);
 
-  --student-muted: rgba(26, 26, 25, 0.58);
-  --student-muted2: rgba(26, 26, 25, 0.38);
-  --student-accent-dim: rgba(230, 0, 0, 0.08);
-  --student-surface: rgba(26, 26, 25, 0.04);
-  --student-surface2: rgba(26, 26, 25, 0.07);
-  --student-card-bg: #ffffff;
-  --student-special-card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.65) 0%, rgba(230, 0, 0, 0.06) 100%);
-  --student-regular-card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.1) 100%);
+  /* Uniform vertical rhythm — one scale for every section. */
+  --section-y:    3.25rem;
+  --section-y-lg: 5rem;
+}
+
+/* Landing-scoped: old utility names now resolve to the fresh Fontshare families. */
+.tray-landing .font-cormorant { font-family: var(--font-tray-body), system-ui, sans-serif; font-style: normal; }
+.tray-landing .font-bricolage { font-family: var(--font-tray-body), system-ui, sans-serif; }
+/* Keep originals defined for any non-landing usage. */
+.font-cormorant { font-family: var(--font-tray-body), ui-sans-serif, system-ui; }
+.font-bricolage { font-family: var(--font-tray-body), system-ui, sans-serif; }
+
+/* Clash Display & Switzer ship no italic — render upright instead of a faux slant.
+   Emphasis is carried by the clay accent color, not slant. */
+.tray-landing .italic { font-style: normal; }
+
+.tl-nav-link {
+  position: relative;
+  font-family: var(--font-hero-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tray-muted);
+  transition: color 200ms var(--tray-ease-snap);
+}
+.tl-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 1px;
+  background: var(--tray-underline);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s var(--tray-ease-snap);
+}
+.tl-nav-link:hover { color: var(--tray-ink); }
+.tl-nav-link:hover::after { transform: scaleX(1); }
+
+.tl-cta-primary {
+  transition: transform 0.2s var(--tray-ease-snap), box-shadow 0.2s var(--tray-ease-snap);
+}
+.tl-cta-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 rgba(18, 21, 26, 0.12);
+}
+.tl-cta-primary:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.tl-cta-secondary {
+  transition: background 0.2s var(--tray-ease-snap), transform 0.2s var(--tray-ease-snap);
+}
+.tl-cta-secondary:hover {
+  background: rgba(18, 21, 26, 0.04);
+}
+.tl-cta-secondary:active {
+  transform: translateY(1px);
+}
+
+@keyframes tl-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.tl-stats-marquee {
+  animation: tl-marquee 28s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-stats-marquee { animation: none; }
+}
+
+/* Student portal — paper + tomato DNA (must not reintroduce Cement Sky / neon SaaS) */
+[data-portal="student"] {
+  --ns-ink:        #1a1410;
+  --ns-paper:      #fdf8f0;
+  --ns-border:     2px solid #1a1410;
+  --ns-shadow-sm:  2px 2px 0 0 rgba(26, 20, 16, 0.14);
+  --ns-shadow:     3px 3px 0 0 rgba(26, 20, 16, 0.18);
+  --ns-shadow-lg:  5px 5px 0 0 rgba(26, 20, 16, 0.22);
+  /* Accents map to DNA — no cyan/violet cyber */
+  --ns-yellow: #e3a02a;
+  --ns-cyan:   #1b6b3a;
+  --ns-pink:   #d52821;
+  --ns-mint:   #1b6b3a;
+  --ns-violet: #5c3e26;
+  --ns-orange: #d52821;
+
+  --color-paper:     #fdf8f0;
+  --color-paper-dim: #fffdf8;
+  --color-ink:       #1a1410;
+  --color-line:      rgba(26, 20, 16, 0.12);
+  --color-line-strong: rgba(26, 20, 16, 0.22);
+  /* Accent ramp = tomato (food red), not slate-blue SaaS */
+  --color-ocean-50:  #fbe9e7;
+  --color-ocean-100: #f7c8c2;
+  --color-ocean-200: #f0a39b;
+  --color-ocean-300: #e85a4f;
+  --color-ocean-400: #df3d32;
+  --color-ocean-500: #d52821;
+  --color-ocean-600: #b51b15;
+  --color-ocean-700: #8f1410;
+  --color-ocean-900: #2a160a;
+
+  --student-muted: rgba(26, 20, 16, 0.62);
+  --student-muted2: rgba(26, 20, 16, 0.42);
+  --student-accent-dim: rgba(213, 40, 33, 0.10);
+  --student-surface: rgba(26, 20, 16, 0.04);
+  --student-surface2: rgba(26, 20, 16, 0.07);
+  --student-card-bg: #fffdf8;
+  --student-special-card-bg: #fff3e0;
+  --student-regular-card-bg: #fffdf8;
+}
+
+/* ── Neobrutalist student utilities ──────────────────────────────── */
+/* Flat card: 3px black border + zero-blur offset shadow. */
+[data-portal="student"] .ns-card {
+  background: var(--student-card-bg, #fff);
+  border: var(--ns-border);
+  border-radius: 14px;
+  box-shadow: var(--ns-shadow);
+}
+/* Spring physical press — lifts on hover, slams into the shadow on press. */
+[data-portal="student"] .ns-press {
+  border: var(--ns-border);
+  border-radius: 12px;
+  box-shadow: var(--ns-shadow-sm);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+[data-portal="student"] .ns-press:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--ns-shadow);
+}
+[data-portal="student"] .ns-press:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 0 #000;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-portal="student"] .ns-press {
+    transition: none;
+  }
+  [data-portal="student"] .ns-press:hover,
+  [data-portal="student"] .ns-press:active {
+    transform: none;
+    box-shadow: var(--ns-shadow-sm);
+  }
 }
 
 /* ── Landing page ambient background ─────────────────────────────── */
 .tray-page {
   min-height: 100svh;
   background:
-    radial-gradient(circle at 15% 10%, rgba(230, 0, 0, 0.08), transparent 30rem),
-    radial-gradient(circle at 85% 20%, rgba(22, 163, 74, 0.06), transparent 28rem),
+    linear-gradient(180deg, rgba(36, 78, 216, 0.07) 0%, transparent 19rem),
+    linear-gradient(120deg, transparent 0%, rgba(21, 95, 71, 0.08) 48%, transparent 78%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(16, 20, 25, 0.026) 0,
+      rgba(16, 20, 25, 0.026) 1px,
+      transparent 1px,
+      transparent 80px
+    ),
     var(--tray-bg);
   color: var(--tray-ink);
+}
+
+.tl-section-bridge {
+  position: relative;
+  height: 28px;
+  margin: -14px auto;
+  max-width: 80rem;
+  pointer-events: none;
+}
+.tl-section-bridge::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  top: 50%;
+  height: 1px;
+  background:
+    linear-gradient(90deg, transparent, var(--tray-border-strong) 16%, var(--tray-clay) 50%, var(--tray-border-strong) 84%, transparent);
+}
+.tl-section-bridge::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--tray-clay);
+  background: var(--tray-bg);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Section-specific type direction: each band gets a distinct voice while
+   retaining the same spacing/grid system. */
+.tl-hero {
+  --font-editorial: var(--font-tray-body), system-ui, sans-serif;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+}
+.tl-hero h1 {
+  letter-spacing: -0.035em;
+}
+.tl-hero [style*="tabular-nums"],
+.tl-hero .font-code {
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-metrics {
+  --font-editorial: var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+}
+.tl-metrics .font-cormorant {
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui !important;
+}
+.tl-metrics .font-bricolage {
+  font-family: var(--font-tray-body), system-ui, sans-serif !important;
+}
+.tl-metrics p {
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-trust {
+  --font-editorial: var(--font-tray-body), system-ui, sans-serif;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+}
+.tl-trust .font-cormorant {
+  font-family: var(--font-tray-body), system-ui, sans-serif !important;
+}
+.tl-trust .font-bricolage {
+  font-family: var(--font-tray-body), system-ui, sans-serif !important;
+}
+.tl-trust h2 {
+  letter-spacing: -0.045em;
+}
+
+.tl-sync {
+  --font-editorial: var(--font-tray-body), system-ui, sans-serif;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+}
+.tl-sync h2 {
+  letter-spacing: -0.015em;
+}
+
+.tl-kitchen-proof {
+  --font-editorial: var(--font-tray-body), ui-sans-serif, system-ui;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+  background:
+    linear-gradient(120deg, rgba(16, 20, 25, 0.94), rgba(21, 95, 71, 0.92)),
+    var(--tray-ink);
+}
+.tl-built-with {
+  --font-editorial: var(--font-tray-body), system-ui, sans-serif;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+  background:
+    linear-gradient(180deg, rgba(251, 252, 248, 0.78) 0%, rgba(238, 242, 237, 0.96) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(16, 20, 25, 0.025) 0,
+      rgba(16, 20, 25, 0.025) 1px,
+      transparent 1px,
+      transparent 80px
+    ),
+    var(--tray-bg);
+}
+@media (hover: none) {
+  .tl-built-with article > div {
+    transform: translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+  .tl-built-with article > span[aria-hidden] {
+    opacity: 0;
+  }
+}
+
+.tl-closing {
+  --font-editorial: var(--font-tray-body), system-ui, sans-serif;
+  --font-ui: var(--font-tray-body), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+}
+.tl-closing h2 {
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.tray-landing :is(h1, h2, h3, p, a, button, span) {
+  text-wrap: pretty;
+}
+.tray-landing :is(.font-code, .tl-nav-link) {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .tray-landing {
+    --section-y: 2.75rem;
+  }
+  .tl-section-bridge {
+    height: 20px;
+    margin: -10px auto;
+  }
+  .tl-hero h1 {
+    letter-spacing: -0.028em;
+  }
 }
 
 /* ── Utility classes ─────────────────────────────────────────────── */
@@ -630,7 +1045,7 @@ select option {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background-color: var(--tray-clay);
+  background-color: var(--tray-accent);
   transform: scale(0);
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: center;
@@ -648,15 +1063,18 @@ select option {
   opacity: 1;
 }
 
-.tray-ghost-word {
-  font-family: var(--font-editorial);
-  font-weight: 900;
-  color: var(--tray-muted);
-  opacity: 0.08;
-  user-select: none;
-  pointer-events: none;
-  letter-spacing: -0.07em;
-  line-height: 0.84;
+/* ── Intro curtain no-JS failsafe ── */
+/* If JS never hydrates, the curtain auto-lifts at 4s so it can't trap the page.
+   On the normal path the component unmounts (~1.5s) long before this fires. */
+#intro-curtain {
+  animation: tl-intro-failsafe 0s linear 4s forwards;
+}
+@keyframes tl-intro-failsafe {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 /* ── Preloader FOUC/Hydration Flash Guard ── */
@@ -674,17 +1092,7 @@ select option {
   pointer-events: none !important;
 }
 
-/* ── Enhanced scroll animation support ──────────────────────────────── */
-
-#portals h2,
-#campus h2,
-#sync h2,
-#flow h2,
-#stack h2,
-#trust h2,
-#closing h2 {
-  will-change: transform;
-}
+/* ── Landing motion support ─────────────────────────────────────────── */
 
 [data-portal-card] {
   will-change: transform;
@@ -695,42 +1103,13 @@ select option {
 
 [data-portal-card]:hover {
   box-shadow:
-    0 24px 64px rgba(26, 22, 20, 0.08),
-    0 8px 24px rgba(26, 22, 20, 0.04);
-}
-
-#flow .grid > div {
-  will-change: transform;
-  transition-property: background-color, color, border-color, box-shadow, transform;
-  transition-duration: 300ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-#closing h2 {
-  will-change: letter-spacing, filter, opacity, transform;
-  transform-origin: 50% 50%;
-}
-
-.tl-divider-line {
-  will-change: width;
+    0 22px 56px rgba(31, 35, 40, 0.08),
+    0 8px 18px rgba(31, 35, 40, 0.04);
 }
 
 .tl-realtime-number {
   font-variant-numeric: tabular-nums;
   will-change: contents;
-}
-
-#stack .grid > div {
-  will-change: transform;
-  transform-style: preserve-3d;
-}
-
-#trust .grid > div {
-  will-change: clip-path, transform, opacity;
-}
-
-.tray-landing blockquote {
-  will-change: transform, opacity, filter;
 }
 
 .tray-landing [data-reveal] {
@@ -750,53 +1129,9 @@ select option {
     transition: none;
   }
 
-  #portals h2,
-  #campus h2,
-  #sync h2,
-  #flow h2,
-  #stack h2,
-  #trust h2,
-  #closing h2,
-  [data-portal-card],
-  #flow .grid > div,
-  #stack .grid > div,
-  #trust .grid > div,
-  .tray-landing blockquote {
+  [data-portal-card] {
     will-change: auto;
   }
-}
-
-#campus .grid {
-  will-change: clip-path;
-}
-
-/* Stack tech cards — hidden until GSAP scroll-triggers each one.
-   The CSS prevents FOUC before GSAP initialises.
-   .tl-stack-revealed is added by GSAP onComplete so the card stays visible
-   after clearProps removes inline styles (without the class, CSS opacity:0
-   would re-hide the card the moment GSAP's inline override was cleared). */
-.tray-landing [data-stack-card] {
-  opacity: 0;
-  transform: translateY(28px) scale(0.93);
-  will-change: opacity, transform;
-}
-.tray-landing [data-stack-card].tl-stack-revealed {
-  opacity: 1;
-  transform: none;
-  will-change: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tray-landing [data-stack-card] {
-    opacity: 1;
-    transform: none;
-    will-change: auto;
-  }
-}
-
-.scroll-fade-mask {
-  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
 }
 
 /* ────────────────────────────────────────────────────────────────────
@@ -919,4 +1254,27 @@ select option {
     width: 380px !important;
     flex-shrink: 0 !important;
   }
+}
+
+/* ── Product DNA re-assert (landing :root must not steal shared --tray-*) ── */
+:root {
+  --tray-paper:       #fdf8f0;
+  --tray-paper-2:     #f4efe6;
+  --tray-ink:         #1a1410;
+  --tray-ink-2:       #3d342c;
+  --tray-ink-3:       #6b5f54;
+  --tray-line:        rgba(26, 20, 16, 0.10);
+  --tray-line-2:      rgba(26, 20, 16, 0.18);
+  --tray-signal:      #d52821;
+  --tray-signal-2:    #a31810;
+  --tray-signal-soft: rgba(213, 40, 33, 0.10);
+  --tray-money:       #1b6b3a;
+  --tray-money-soft:  rgba(27, 107, 58, 0.10);
+  --tray-mustard:     #c69214;
+}
+.tray-landing,
+.tray-page {
+  /* Landing may use its own cool greens; product DNA above stays for portals/login */
+  --tray-ink: #101419;
+  --tray-bg: #eef2ed;
 }

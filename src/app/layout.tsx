@@ -1,137 +1,66 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Inter, Fraunces, Manrope, JetBrains_Mono, Instrument_Serif,
-  Newsreader, Geist, Geist_Mono, Space_Grotesk,
-  Bebas_Neue, Cormorant_Garamond, Plus_Jakarta_Sans, Barlow_Condensed, DM_Serif_Display,
-  DM_Mono, Krona_One, Chewy, Bricolage_Grotesque,
-} from "next/font/google";
-import { headers } from "next/headers";
+import { JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
-import { resolveTenant, getTenantSlugFromHeaders } from "@/lib/tenant";
-import { Providers } from "@/components/providers";
 import { AuthRescue } from "@/components/auth-rescue";
+import { trayFontVars } from "@/components/landing/fonts";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-  axes: ["opsz", "SOFT"],
-});
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
+// Numbers, prices and order codes. Everything else uses the landing pair.
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
   display: "swap",
-});
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
-  display: "swap",
-});
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  display: "swap",
-});
-// Expressive typography — landing + student portal art direction
-const bebasNeue = Bebas_Neue({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-bebas",
-  display: "swap",
-});
-// Note: bigShoulders removed — was a duplicate Barlow_Condensed instantiation;
-// barlowCondensed (line below) covers the same font with full weight range.
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-const barlowCondensed = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-  variable: "--font-barlow",
-  display: "swap",
-});
-const dmSerif = DM_Serif_Display({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-dm-serif",
-  display: "swap",
-});
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-  display: "swap",
-});
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
-const dmMono = DM_Mono({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  style: ["normal", "italic"],
-  variable: "--font-dm-mono",
-  display: "swap",
-});
-const kronaOne = Krona_One({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-krona-one",
-  display: "swap",
-});
-const chewy = Chewy({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-chewy",
-  display: "swap",
-});
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-bricolage",
-  display: "swap",
+  preload: false,
 });
 
+const SITE_URL = process.env.APP_URL ?? "https://trayy.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Tray — Campus food, without the queue.",
+  title: {
+    default: "Tray: QR ordering for food stalls and canteens",
+    template: "%s · Tray",
+  },
   description:
-    "Students order from any canteen in their campus. Kitchens run live queues. Admins see orders, revenue, and handovers in real time.",
-  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+    "Food stalls and canteens take orders by QR. Customers order from their phones, pay the stall by UPI and come to the counter when the food is ready.",
+  applicationName: "Tray",
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
+  keywords: [
+    "Tray",
+    "street food ordering app",
+    "food stall QR ordering",
+    "tiffin center ordering software",
+    "UPI direct payment ordering",
+    "zero commission food ordering",
+    "QR menu ordering",
+    "food ordering near PG hostels",
+    "skip the queue",
+  ],
   openGraph: {
-    title: "Tray",
-    description: "One system, three doors. Run the canteen from one screen.",
+    title: "Tray: Lunch without the queue",
+    description:
+      "Food stalls and canteens take orders by QR. Customers order from their phones, pay the stall by UPI and come to the counter when the food is ready.",
+    url: SITE_URL,
+    siteName: "Tray",
+    locale: "en_US",
     type: "website",
   },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tray: Lunch without the queue",
+    description:
+      "Food stalls and canteens take orders by QR. Customers order from their phones, pay the stall by UPI and come to the counter when the food is ready.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
+  verification: {
+    google:
+      process.env.GOOGLE_SITE_VERIFICATION ??
+      "bdXPEujT8mmPWOU_WIdpaMTSjJYIKyEIoDM9XwTCxF8",
+  },
 };
 
 export const viewport: Viewport = {
@@ -143,13 +72,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const h = await headers();
-  const slug = getTenantSlugFromHeaders(h);
-  const tenant = await resolveTenant(slug);
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Blocking inline script: resolve theme synchronously before first paint so
   // dark-mode users never see a white flash (FOUC). Mirrors the logic in
   // ThemeProvider; that effect later re-applies idempotently.
@@ -158,19 +81,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      data-tenant-id={tenant?.id ?? ""}
-      data-tenant-slug={tenant?.slug ?? ""}
-      className={`${inter.variable} ${fraunces.variable} ${manrope.variable} ${jetbrains.variable} ${instrumentSerif.variable} ${newsreader.variable} ${spaceGrotesk.variable} ${geist.variable} ${geistMono.variable} ${bebasNeue.variable} ${cormorant.variable} ${plusJakarta.variable} ${barlowCondensed.variable} ${dmSerif.variable} ${dmMono.variable} ${kronaOne.variable} ${chewy.variable} ${bricolage.variable}`}
+      className={`${trayFontVars} ${jetbrains.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: fouc }} />
       </head>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "Tray",
+              applicationCategory: "BusinessApplication",
+              operatingSystem: "Web",
+              url: SITE_URL,
+              description:
+                "Zero-commission ordering platform for street food stalls, tiffin centers, and canteens. Customers order from the stall's QR, pay its UPI directly, and pick up with a token while owners track orders and revenue in real time.",
+              offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+              publisher: { "@type": "Organization", name: "Tray", url: SITE_URL },
+            }),
+          }}
+        />
         <AuthRescue />
-        <Providers tenantId={tenant?.id ?? null}>
-          {children}
-        </Providers>
+        {children}
         <Toaster
           position="top-center"
           richColors

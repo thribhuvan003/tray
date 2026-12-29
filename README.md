@@ -1,404 +1,143 @@
-<div align="center">
-
 # Tray
 
-**Multi-tenant food ordering infrastructure for institutions.**
+An ordering system for street stalls, tiffin centres, and canteens. Customers order from a browser, staff manage the queue, and owners keep track of their menu, stock, and sales. One deployment can serve independent stalls or several canteens within a college.
 
-One deployment serves any number of colleges, canteens, and campuses.
-Every stakeholder gets their own portal — instantly, on signup.
+[Live site](https://trayy.vercel.app) · [Set up a stall](https://trayy.vercel.app/get-started) · [Contributing](./CONTRIBUTING.md)
 
-[![Live](https://img.shields.io/badge/live-trayy.vercel.app-22c55e?style=flat-square&logo=vercel)](https://trayy.vercel.app)
-[![Next.js](https://img.shields.io/badge/Next.js_15-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript)](https://typescriptlang.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-gray?style=flat-square)](./LICENSE)
+## Why I built it
 
-</div>
+Tray started from a simple problem in my college. During short lunch breaks, students could spend a large part of the break standing in the canteen queue just to order food.
 
----
+The first idea was simple: order from the classroom, pay online, reach the canteen, and collect when ready. Since a college can have several canteens, each needed its own menu, kitchen, dashboard, and isolated data within one application.
 
-## Overview
+## Try it
 
-Tray replaces paper tokens, cash counters, and manual queues at institutional food outlets. A canteen owner signs up and immediately gets:
+These demos use sample data in your browser. No sign-in, real orders, or payments are involved.
 
-- A **student ordering app** at a dedicated URL
-- A **live kitchen board** for staff
-- A **business dashboard** with real-time revenue and analytics
-- **Direct UPI payments** — money goes straight to the owner's bank, no intermediary
+| Demo | What to try |
+| --- | --- |
+| [Customer menu](https://trayy.vercel.app/demo/student) | Add items, simulate a payment, and follow an order. |
+| [Kitchen board](https://trayy.vercel.app/demo/kitchen) | Move an order through preparation, ready, and collection. |
+| [Owner dashboard](https://trayy.vercel.app/demo/admin) | Explore orders, menu controls, and sales across sample stalls. |
 
-No IT team required. No per-tenant infrastructure. The platform handles everything through a single shared deployment.
+Open the demos in the same browser and select the same stall to follow an order across portals. They share local storage; production uses Supabase.
 
----
+## How it works
 
-## Live demo
+1. An owner creates a stall and configures its menu and payment details.
+2. A customer opens the menu, signs in, and places an order.
+3. Payment is confirmed according to the stall's payment mode.
+4. Staff prepare the order, mark it ready, and verify the customer's four-digit pickup code at collection.
 
-| Portal | URL |
-|--------|-----|
-| Student app | [trayy.vercel.app/c/aditya/menu](https://trayy.vercel.app/c/aditya/menu) |
-| Kitchen board | [trayy.vercel.app/c/aditya/kitchen](https://trayy.vercel.app/c/aditya/kitchen) |
-| Admin console | [trayy.vercel.app/c/aditya/admin/dashboard](https://trayy.vercel.app/c/aditya/admin/dashboard) |
-| College portal | [trayy.vercel.app/college/aditya](https://trayy.vercel.app/college/aditya) |
+Owners can manage availability, stock, staff access, orders, refunds, and reports. College administrators can oversee multiple canteens. The default order flow includes a kitchen queue; token-only service is also available for stalls using automatic Razorpay payments.
 
-No account required to explore the demo.
+### Payments
 
----
+| Mode | Confirmation | Refunds |
+| --- | --- | --- |
+| **Direct UPI** (default) | Customers pay the stall's UPI ID. Their claim enters the queue as unverified. Staff check their own bank or UPI app before confirming payment and starting preparation. | The merchant repays manually; Tray records the refund owed. |
+| **Razorpay** (optional) | Checkout payments are verified on the server. Webhooks and reconciliation handle payment updates. | The server requests a gateway refund and tracks its status. |
+
+A customer screenshot or pickup code is not proof of payment. Duplicate Razorpay capture events are handled idempotently. Database functions coordinate payment transitions and inventory reservations or releases.
 
 ## Architecture
 
-### Multi-tenancy
+Next.js 15, React 19, TypeScript, and Tailwind CSS power the application. Supabase provides authentication, PostgreSQL, file storage, and Realtime. Vercel hosts the app; Upstash Redis provides distributed rate limiting.
 
-Every database row carries a `tenant_id`. Postgres Row Level Security enforces isolation at the database layer — not in application code. There is no scattered `WHERE tenant_id = ?` logic; a mis-scoped query returns zero rows and cannot leak another tenant's data.
+![Tray architecture](./docs/architecture.svg)
 
-A single Vercel deployment serves **N colleges**, each with **M canteens**, each with their own URL, menu, payment account, and dashboard.
+- **Tenant scope:** a stall or canteen is a tenant. Routes such as `/c/<slug>/menu` resolve that tenant; Supabase clients pass its ID through `x-tenant-id`. PostgreSQL row-level security uses the tenant context and user permissions.
+- **Access:** production order placement requires a signed-in customer. Staff and admin actions also check the user's role. Server-only service-role operations bypass RLS and must explicitly enforce tenant scope.
+- **Updates:** active portals subscribe to Realtime, with polling as a fallback. The browser-only demos are separate from this production path.
+- **Background work:** QStash can schedule order expiry and payment reconciliation. Resend handles optional transactional email.
 
-### Routing
+Design decisions and their history are in [`docs/adr`](./docs/adr).
 
-```
-/c/[slug]/menu            →  student ordering app
-/c/[slug]/kitchen         →  live kitchen queue
-/c/[slug]/admin/...       →  business dashboard
-/college/[slug]           →  college-level multi-canteen view
-```
+### Engineering decisions
 
-`middleware.ts` resolves the tenant slug from the path before any route handler runs, then injects `x-tenant-slug` into the request headers. Route handlers never parse URLs for tenant context — they read a header.
+- **Tenant isolation:** PostgreSQL RLS enforces access alongside server-side role and tenant checks.
+- **Payment correctness:** server verification and idempotent handling protect against repeated gateway events.
+- **Concurrent stock:** database functions and row locking coordinate inventory changes when orders compete for the same item.
+- **Auditability:** status logs, order events, and audit logs help investigate failures.
 
-### Payment flow
+Read the decisions on [multi-tenancy](./docs/adr/0001-multi-tenant-via-rls.md), [pickup codes](./docs/adr/0002-otp-at-ready.md), [scheduled jobs](./docs/adr/0003-qstash-scheduled-jobs.md), and [payment modes](./docs/adr/0004-payment-mode-direct-upi.md).
 
-1. Student places order → Razorpay order created, linked to the canteen's UPI VPA
-2. Mobile opens `upi://` deep link (GPay / PhonePe / Paytm); desktop renders a QR code
-3. Razorpay fires `payment.captured` webhook → HMAC-SHA256 verified
-4. `safe_capture_payment()` Postgres function acquires a `SELECT ... FOR UPDATE` row lock, validates the received amount against the order total, then transitions the order atomically
-5. Order appears on the kitchen board in under one second
+## Run locally
 
-The webhook handler is fully idempotent: a `raw_event_id` unique constraint on `payments` makes duplicate delivery a database no-op. Failed webhooks write to a Dead Letter Queue; a daily reconciliation cron cross-checks every `pending_payment` order against the Razorpay API.
-
-### Realtime
-
-Order state propagates through an append-only `order_events` table. Kitchen boards and dashboards subscribe to `INSERT` events via Supabase Realtime:
-
-```
-payment.captured webhook
-  → orders.status = 'placed'       (one DB write, row-locked)
-  → order_events INSERT             (in the same transaction)
-    → kitchen board refresh         (< 1 s)
-    → admin KPI update              (< 1 s)
-    → student tracking page         (< 1 s)
-```
-
-All three portals stay synchronized. A 20-second poll fallback and exponential-backoff reconnect (900 ms base, 30 s cap, ±400 ms jitter) keep the kitchen board alive through 30–60 second WiFi drops.
-
-### Why this scales beyond campuses
-
-The domain model is intentionally generic:
-
-| Institution | "Tenant" | "Customer" | "Queue" |
-|-------------|----------|------------|---------|
-| College | Canteen | Student | Kitchen prep |
-| Hospital | Cafeteria | Staff / visitor | Cook |
-| Stadium | Concession stand | Fan | Counter |
-| Airport | Lounge F&B | Passenger | Galley |
-| Corporate | Office canteen | Employee | Kitchen |
-
-The schema, payment flow, and queue logic are identical across all of these. Only the copy changes.
-
----
-
-## Tech stack
-
-| Layer | Choice | Why |
-|-------|--------|-----|
-| Framework | Next.js 15 App Router + React 19 + TypeScript strict | Server components, streaming, zero-config deployment |
-| Database | Supabase Postgres + Row Level Security | Native multi-tenant isolation, no application-layer filtering |
-| Auth | Supabase Auth | Magic link for students, PIN kiosk for kitchen staff |
-| Realtime | Supabase Realtime — `order_events` INSERT fan-out | Append-only events = minimal WAL, no duplicate status updates |
-| Payments | Razorpay UPI | HMAC webhooks, direct VPA settlement, zero card data stored |
-| Styling | Tailwind CSS v4 | Separate design tokens per portal (cream/crimson for students, dark editorial for kitchen) |
-| State | Zustand (cart) + React Server Components (server state) | Per-tenant cart bucket in localStorage; no global client state |
-| Animation | Framer Motion + GSAP + Lenis | Scroll-triggered reveals, magnetic buttons, smooth scroll |
-| Rate limiting | Upstash Redis | Distributed across Vercel instances; in-memory fallback for local dev |
-| Background jobs | QStash (Upstash) | Order expiry at 15 min, daily payment reconciliation |
-| Email | Resend | Magic link delivery |
-| Error tracking | Sentry | Auto-captures all `logger.error()` calls with structured context |
-| Logging | Structured JSON logger | `order_id`, `tenant_id`, `payment_id`, `latency_ms` on every line |
-| Deployment | Vercel | Edge middleware for tenant resolution, zero-config |
-
----
-
-## Portals
-
-### Student `/c/[slug]/`
-
-- Browse menu with live availability, search, and veg/egg/nonveg filter
-- Cart with takeaway or dine-in selection, persisted per canteen in localStorage
-- UPI payment: `upi://` deep link on mobile, QR code on desktop
-- Real-time order tracking: Placed → Preparing → Ready → Collected
-- 4-digit OTP handover at the counter (3-attempt lockout)
-- 5-minute cancel window with automatic refund to source account
-- Kitchen "busy" warning when queue depth exceeds threshold
-
-### Kitchen board `/c/[slug]/kitchen`
-
-- Four-column live queue: Incoming → Preparing → Ready → Collected
-- 44–56 px touch targets for wet or gloved hands on low-end tablets
-- 5-second undo window after any status advance — one tap reverses a mistake
-- Order rejection with selectable reason + free text; refund triggered automatically
-- Prep totals: aggregated quantities across all active orders ("7× Biryani")
-- One-tap SOLD OUT per item; updates the student menu in under 300 ms
-- Walk-in order creation: staff searches/browses menu, places order at the counter
-- New-order bell chime with mute toggle
-- Three-state connection indicator: Online / Reconnecting / OFFLINE
-- Exponential-backoff reconnect; 20-second poll fallback; survives network drops
-- PIN kiosk for shift-based staff login
-
-### Admin console `/c/[slug]/admin/`
-
-- Live KPIs: revenue, order count, average ticket, average pickup time — with week-over-week delta
-- 7-day revenue trend chart and peak-hour heatmap
-- Top-selling items
-- Real-time order activity feed
-- Menu management: add, edit, toggle availability, manage categories
-- Order management: full history with search, cancel any active order with logged reason
-- Staff management: invite by email, assign PIN codes
-- Settings: UPI VPA (Razorpay-validated at save), opening hours, pause/unpause with countdown
-- CSV export filtered by date range
-
-### College portal `/college/[slug]/`
-
-- Multi-canteen overview for a college director
-- Live order counts and open/close status per outlet
-- Cross-canteen reports
-
----
-
-## Project structure
-
-```
-tray/
-├── src/
-│   ├── app/
-│   │   ├── (admin)/              Admin portal route group
-│   │   │   ├── admin/
-│   │   │   │   ├── _actions.ts   Server actions: menu, orders, staff, settings
-│   │   │   │   ├── analytics/    Analytics & KPI page
-│   │   │   │   ├── dashboard/    Main dashboard with live KPIs
-│   │   │   │   ├── menu/         Menu management (list, new, edit)
-│   │   │   │   ├── orders/       Order history & management
-│   │   │   │   ├── settings/     Canteen settings & UPI ID validation
-│   │   │   │   └── staff/        Staff invites & PIN management
-│   │   │   └── layout.tsx
-│   │   │
-│   │   ├── (kitchen)/            Kitchen portal route group
-│   │   │   ├── _actions.ts       markPreparing, markReady, rejectOrder, revertStatus, createWalkInOrder
-│   │   │   ├── kitchen/
-│   │   │   │   ├── page.tsx      Live queue board (force-dynamic)
-│   │   │   │   ├── history/      Today's completed orders
-│   │   │   │   └── staff-select/ PIN kiosk login
-│   │   │   └── layout.tsx
-│   │   │
-│   │   ├── (student)/            Student portal route group
-│   │   │   ├── _actions.ts       placeOrder, cancelOrder, verifyPayment, getOtp, initiateRefund
-│   │   │   ├── menu/             Menu browse
-│   │   │   ├── orders/           Order history
-│   │   │   ├── pay/[orderId]/    UPI payment screen
-│   │   │   └── track/[orderId]/  Live order tracking + OTP display
-│   │   │
-│   │   ├── (public)/             Unauthenticated pages
-│   │   │   ├── login/            Magic link + role tabs
-│   │   │   ├── signup/           New account registration
-│   │   │   └── legal/            Terms of service, Privacy policy
-│   │   │
-│   │   ├── api/
-│   │   │   ├── health/           GET — DB connectivity probe for uptime monitors
-│   │   │   ├── admin/export/     GET — tenant-scoped CSV export (auth-gated)
-│   │   │   ├── cron/
-│   │   │   │   ├── expire-orders/        QStash: expire unpaid orders at 15 min
-│   │   │   │   └── reconcile-payments/   QStash: daily DB vs Razorpay reconciliation
-│   │   │   └── webhooks/razorpay/        POST — HMAC-verified payment events
-│   │   │
-│   │   ├── auth/                 Supabase auth callback + staff invite handler
-│   │   ├── c/[slug]/             Canteen entry redirect
-│   │   ├── college/[slug]/       College multi-canteen portal
-│   │   ├── college-admin/        College director dashboard
-│   │   ├── get-started/          Self-serve onboarding wizard
-│   │   └── page.tsx              Landing page
-│   │
-│   ├── components/
-│   │   ├── portal-admin/         Dashboard, KPI cards, charts, heatmap, activity feed
-│   │   ├── portal-kitchen/       Board, order columns, OTP dialog, walk-in dialog
-│   │   ├── portal-student/       Menu board, cart drawer, pay panel, track panel
-│   │   ├── landing/              Landing page sections and GSAP animation engine
-│   │   └── ui/                   Button, input, badge, theme toggle
-│   │
-│   ├── lib/
-│   │   ├── auth/get-user.ts      Session resolution + role checks
-│   │   ├── cart/store.ts         Zustand cart — per-tenant bucket, localStorage
-│   │   ├── db/types.ts           Generated Supabase TypeScript types
-│   │   ├── payments/
-│   │   │   ├── razorpay.ts       Order creation, HMAC verification, VPA validation
-│   │   │   └── upi.ts            UPI QR and deep link payload generator
-│   │   ├── rate-limit/           Upstash Redis rate limiting with in-memory fallback
-│   │   ├── supabase/
-│   │   │   ├── admin.ts          Service-role admin client
-│   │   │   ├── browser.ts        Cookie-aware browser client
-│   │   │   └── server.ts         Server component client
-│   │   ├── env.ts                Validated environment variables (Zod)
-│   │   ├── logging.ts            Structured JSON logger — Sentry integration on errors
-│   │   ├── tenant.ts             Tenant resolution with 30-second cache
-│   │   └── utils.ts              Date, currency, className helpers
-│   │
-│   └── middleware.ts             Path-based tenant resolution → x-tenant-slug header
-│
-├── supabase/migrations/
-│   ├── 0001_init.sql                              Core schema (orders, tenants, menu_items, payments)
-│   ├── 0002_rls.sql                               Row Level Security policies
-│   ├── 0003_realtime_seed.sql                     Initial Realtime publication
-│   ├── 0006_security.sql                          Security hardening
-│   ├── 0007_fix_rls_membership_recursion.sql      RLS recursion fix
-│   ├── 0008_harden_function_search_paths.sql      Function search path security
-│   ├── 0009_multi_canteen_foundation.sql          Multi-canteen schema + college_canteens RPC
-│   ├── 0009a_enum_extensions.sql                  Order status extensions
-│   ├── 0010_rls_multi_canteen.sql                 Multi-canteen RLS
-│   ├── 0011_realtime_order_events.sql             order_events publication
-│   ├── 0012_idempotency_ledger_and_webhook_dlq.sql  Idempotency keys + Dead Letter Queue
-│   ├── 0013_payment_failed_status.sql             payment_failed order status
-│   ├── 0014_safe_capture_and_walkin.sql           Atomic payment capture function
-│   ├── 0015_atomic_order_events_on_capture.sql    order_events emitted inside capture transaction
-│   └── 0016_amount_validation_and_atomic_stock.sql  Amount validation + atomic stock decrement
-│
-├── src/__tests__/                Unit and integration tests (Vitest)
-├── docs/                         Architecture decision records
-├── public/                       Static assets, demo HTML files
-├── sentry.client.config.ts       Sentry browser configuration
-├── sentry.server.config.ts       Sentry server configuration
-├── sentry.edge.config.ts         Sentry edge/middleware configuration
-├── next.config.ts                Next.js + Sentry build config
-└── tsconfig.json
-```
-
----
-
-## Key engineering decisions
-
-**Append-only `order_events` instead of `REPLICA IDENTITY FULL` on `orders`**
-
-Full-row WAL replication writes the entire row on every column update. Four status transitions per order = 4× the WAL volume. An append-only events table writes one row per transition. Realtime subscribes to `INSERT` events only — no noise from unrelated updates, no duplicate notifications to the client.
-
-**Postgres RLS over application-layer filtering**
-
-RLS policies run at the database level under the authenticated role. A misconfigured server action that forgets a tenant filter returns zero rows — it cannot return another tenant's data. Adding a new canteen requires zero code changes.
-
-**`safe_capture_payment()` — atomic row-locked capture with amount validation**
-
-The webhook calls a `SECURITY DEFINER` Postgres function that does `SELECT ... FOR UPDATE` on the order row, validates `p_amount_paise >= order.total_paise`, then transitions status and inserts `order_events` in the same transaction. This guarantees atomicity under thundering-herd webhook retries and closes the underpayment attack vector.
-
-**`atomic_decrement_stock()` — row-locked stock decrement on checkout**
-
-Before creating an order row, `placeOrder` calls a Postgres function that acquires `FOR UPDATE` locks on each menu item with finite stock. If any item has insufficient quantity, the function returns immediately — no partial decrements. Two concurrent checkouts for the last samosa: exactly one succeeds.
-
-**Per-tenant cart bucket in localStorage**
-
-A student browsing two canteens at the same college keeps an independent cart for each. `ensureTenant()` saves the outgoing cart state and loads the incoming one. Switching canteens never clears or merges a cart.
-
----
-
-## Local setup
-
-### Prerequisites
-
-- Node.js 22+
-- pnpm 10+
-- Supabase project (free tier works)
-- Razorpay account (optional — simulator mode is available without keys)
-
-### Steps
+Use **Node.js 22** and **pnpm 10**, matching CI.
 
 ```bash
-git clone https://github.com/thribhuvan003/Tray.git
-cd Tray
-pnpm install
+git clone https://github.com/thribhuvan003/tray.git
+cd tray
+pnpm install --frozen-lockfile
 cp .env.example .env.local
-# Fill in .env.local with your Supabase credentials
-pnpm typecheck   # verify zero TypeScript errors
+```
+
+Edit `.env.local` before starting the app. Use your own development Supabase project, not the example project's URL.
+
+| Configuration | When needed |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required to start the app. Use the URL and public key from your Supabase project. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side provisioning and privileged operations. Keep this secret. |
+| `APP_URL` | The app's origin; use `http://localhost:3000` locally. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required for production builds and runtime. Development has an in-memory fallback. |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | For Razorpay payments; start with test credentials and select Razorpay in the stall's payment settings. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Optional email; the sender must be verified in Resend. |
+| `QSTASH_URL`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Optional scheduled jobs. |
+
+See [`.env.example`](./.env.example) for the template. Never put service-role, gateway, or webhook secrets in `NEXT_PUBLIC_*` variables.
+
+For database-backed features, install the Supabase CLI and apply all migrations to your development project:
+
+```bash
+supabase link --project-ref YOUR_DEVELOPMENT_PROJECT_REF
+supabase db push
+```
+
+Migrations live in [`supabase/migrations`](./supabase/migrations) and must run in filename order before the matching application is deployed. Apply the complete set rather than stopping at a migration mentioned in an older design document. Configure Supabase Auth's site URL and allowed redirect URLs for your app origin.
+
+```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000/c/aditya/menu](http://localhost:3000/c/aditya/menu).
+Open [localhost:3000](http://localhost:3000). Start with `/demo/student`, `/demo/kitchen`, or `/demo/admin` to explore the UI without creating production data.
 
-### Environment variables
-
-**Required:**
-
-| Variable | Purpose |
-|----------|---------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-safe anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-side service role key |
-
-**Optional — enables specific features:**
-
-| Variable | Feature |
-|----------|---------|
-| `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` + `RAZORPAY_WEBHOOK_SECRET` | Live UPI payments |
-| `NEXT_PUBLIC_RAZORPAY_LIVE=true` | Hides the dev simulate button in production |
-| `RESEND_API_KEY` | Magic link email delivery |
-| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Distributed rate limiting |
-| `QSTASH_TOKEN` + signing keys | Order expiry + payment reconciliation crons |
-| `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` | Error tracking |
-| `SENTRY_AUTH_TOKEN` | Source map uploads to Sentry |
-| `DEFAULT_TENANT_SLUG` | Default canteen for subdomain-less local dev |
-
----
-
-## Database setup
+## Checks
 
 ```bash
-# Push all migrations to your Supabase project
-supabase db push
-
-# Or apply manually via Supabase SQL editor
-# Run each file in supabase/migrations/ in order
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm demo:verify
+pnpm build
 ```
 
----
+`demo:verify` checks source and route contracts. To run browser checks, install Chromium with `pnpm exec playwright install chromium`, then keep the built app running with `pnpm start` in another terminal:
 
-## Deployment
-
-### Vercel (recommended)
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/thribhuvan003/Tray&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY)
-
-After deploying: push migrations to your Supabase project, configure environment variables, set up the Razorpay webhook.
-
-### Adding a canteen
-
-No code changes required. Insert one row:
-
-```sql
-INSERT INTO tenants (slug, name, college_id, upi_vpa)
-VALUES ('north-block', 'North Block Canteen', '<college-id>', 'canteen@upi');
+```bash
+pnpm demo:verify:e2e
+pnpm landing:audit
 ```
 
-The portals are immediately live at `/c/north-block/menu`, `/c/north-block/kitchen`, and `/c/north-block/admin/dashboard`.
+The landing audit captures desktop, tablet, and mobile layouts and checks accessibility. Set `DEMO_BASE` or `LANDING_BASE` to test another deployment; both scripts also accept `--base=https://example.com`.
 
-### Razorpay webhook
+## Where to look
 
-Register `https://your-domain/api/webhooks/razorpay` in the Razorpay dashboard.
+| Path | Contents |
+| --- | --- |
+| [`src/app`](./src/app) | Pages, server actions, API routes, and demo portals |
+| [`src/components`](./src/components) | Landing page, portal UI, and shared components |
+| [`src/lib`](./src/lib) | Auth, tenant resolution, payments, rate limits, and Supabase clients |
+| [`src/__tests__`](./src/__tests__) | Vitest tests |
+| [`supabase/migrations`](./supabase/migrations) | Schema, permissions, and transactional database functions |
+| [`scripts`](./scripts) | Demo verification and landing-page browser checks |
 
-Required events: `payment.captured`, `payment.authorized`, `payment.failed`.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for development conventions and [SECURITY.md](./SECURITY.md) for private vulnerability reporting.
 
-### Uptime monitoring
+## What I learned
 
-`GET /api/health` returns `{"ok":true,"db":"ok"}` when healthy, `503` when the database is unreachable.
-
----
+Tray started as a small idea to reduce a lunch queue. Building it forced me to think beyond the interface: tenant isolation, payment correctness, duplicate webhook events, concurrent inventory, realtime synchronization, failure handling, and auditability. Those engineering problems became the most valuable part of the project.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
-
----
-
-<div align="center">
-
-Built for India's college campuses &nbsp;·&nbsp; Designed to work anywhere there is a queue and a counter
-
-</div>
+[MIT](./LICENSE)
