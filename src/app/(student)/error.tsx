@@ -26,7 +26,7 @@ export default function StudentError({
       <div className="w-full max-w-md">
         <p
           className="text-[0.68rem] font-bold uppercase tracking-[0.28em] mb-5"
-          style={{ fontFamily: "var(--font-dm-mono)", color: "var(--color-ocean-500, #e60000)" }}
+          style={{ fontFamily: "var(--font-jetbrains)", color: "var(--color-ocean-500, #e60000)" }}
         >
           Something broke
         </p>
@@ -34,7 +34,7 @@ export default function StudentError({
         <h1
           className="leading-[0.9] tracking-[-0.04em] uppercase mb-4"
           style={{
-            fontFamily: "var(--font-barlow, var(--font-bricolage))",
+            fontFamily: "var(--font-tray-body, var(--font-tray-body))",
             fontWeight: 900,
             fontSize: "clamp(2rem, 6vw, 3rem)",
           }}
@@ -42,7 +42,7 @@ export default function StudentError({
           Unexpected{" "}
           <span
             style={{
-              fontFamily: "var(--font-fraunces, serif)",
+              fontFamily: "var(--font-tray-body, serif)",
               fontStyle: "italic",
               textTransform: "none",
               fontWeight: 400,

@@ -15,7 +15,7 @@ export function LiveTimestamp() {
       aria-live="polite"
       aria-atomic="true"
       style={{
-        fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+        fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
       }}
     >
       Updated {seconds === 0 ? "just now" : `${seconds}s ago`}

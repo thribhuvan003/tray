@@ -86,7 +86,7 @@ const CSS = `
   min-height: 100dvh;
   background: var(--cg-bg);
   color: var(--cg-ink);
-  font-family: var(--font-geist), var(--font-inter), ui-sans-serif, system-ui;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   -webkit-font-smoothing: antialiased;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 32px 24px;
@@ -125,20 +125,20 @@ const CSS = `
 }
 
 .cg-eyebrow {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--cg-ink-3); font-weight: 500; margin-bottom: 12px;
 }
 
 .cg-name {
-  font-family: var(--font-instrument-serif), ui-serif, Georgia;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   font-size: clamp(28px, 6vw, 40px);
   font-weight: 400; line-height: 1.1; letter-spacing: -0.02em;
   color: var(--cg-ink); margin: 0 0 8px;
 }
 
 .cg-status {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 13px; letter-spacing: 0.04em;
   color: var(--cg-ink-2); margin: 0 0 24px;
 }
@@ -148,14 +148,14 @@ const CSS = `
   padding: 10px 18px; border-radius: 999px;
   background: rgba(232,228,220,0.05);
   border: 1px solid var(--cg-line);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 12px; letter-spacing: 0.06em;
   color: var(--cg-ink-2); margin-bottom: 28px;
 }
 
 .cg-back {
   display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--cg-ink-3); text-decoration: none;
   padding: 10px 20px; border-radius: 999px;
@@ -169,12 +169,12 @@ const CSS = `
 
 /* Countdown */
 .cg-countdown {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: clamp(40px, 10vw, 64px); font-weight: 700; letter-spacing: -0.04em;
   color: var(--cg-accent); line-height: 1; margin: 4px 0 24px;
 }
 .cg-countdown-label {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--cg-ink-3); margin-bottom: 28px;
 }

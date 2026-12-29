@@ -226,7 +226,7 @@ export function AdminShell({
                 className="flex items-center justify-between rounded-md transition-all duration-200"
                 style={{
                   padding: "7px 11px",
-                  fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+                  fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
                   fontSize: 11,
                   color: "var(--admin-ink-3)",
                   letterSpacing: "0.04em",

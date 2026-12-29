@@ -18,6 +18,7 @@ const schema = z.object({
   QSTASH_TOKEN: z.string().optional(),
   QSTASH_CURRENT_SIGNING_KEY: z.string().optional(),
   QSTASH_NEXT_SIGNING_KEY: z.string().optional(),
+  NVIDIA_API_KEY: z.string().optional(),
   APP_URL: z.string().url().default("http://localhost:3000"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
@@ -40,6 +41,7 @@ const parsed = schema.safeParse({
   QSTASH_TOKEN: process.env.QSTASH_TOKEN,
   QSTASH_CURRENT_SIGNING_KEY: process.env.QSTASH_CURRENT_SIGNING_KEY,
   QSTASH_NEXT_SIGNING_KEY: process.env.QSTASH_NEXT_SIGNING_KEY,
+  NVIDIA_API_KEY: process.env.NVIDIA_API_KEY,
   APP_URL: process.env.APP_URL,
   NODE_ENV: process.env.NODE_ENV,
 });
@@ -70,6 +72,7 @@ export const featureFlags = {
   razorpayLive: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
   resendLive: Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL),
   upstashLive: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
+  askLive: Boolean(env.NVIDIA_API_KEY),
   qstashLive: Boolean(
     env.QSTASH_TOKEN && env.QSTASH_CURRENT_SIGNING_KEY && env.QSTASH_NEXT_SIGNING_KEY
   ),
