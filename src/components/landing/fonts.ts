@@ -7,8 +7,9 @@ const shrikhand = Shrikhand({
   display: "swap",
 });
 
+// Only Latin is loaded up front. The browser fetches Hindi letters when a page has them.
 const mukta = Mukta({
-  subsets: ["latin", "devanagari"],
+  subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-tray-body",
   display: "swap",
