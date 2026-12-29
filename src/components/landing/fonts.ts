@@ -1,19 +1,18 @@
-import { Mukta } from "next/font/google";
+import { Mukta, Shrikhand } from "next/font/google";
 
-/**
- * Landing type — body via Mukta (India UI).
- * Display faces already on <html> from root layout (free Google / local):
- * Instrument Serif, Fraunces, Newsreader, Cormorant, Unbounded, Bebas,
- * Space Grotesk, Barlow Condensed, JetBrains Mono, Clash, etc.
- *
- * Per-section CSS maps those vars (see ledger.css --f-*).
- */
-
-export const mukta = Mukta({
+const shrikhand = Shrikhand({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-mukta",
+  weight: "400",
+  variable: "--font-shrikhand",
   display: "swap",
 });
 
-export const landingFontVars = mukta.variable;
+const mukta = Mukta({
+  subsets: ["latin", "devanagari"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-tray-body",
+  display: "swap",
+});
+
+/** Put on the same element as the `tray-theme` class. */
+export const trayFontVars = `${shrikhand.variable} ${mukta.variable}`;

@@ -668,7 +668,7 @@ function SpecialCard({
         <DietDot diet={item.diet} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <h3 style={{ margin: 0, fontFamily: "var(--font-bricolage, system-ui)", fontSize: 18, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.25 }}>{item.name}</h3>
+        <h3 style={{ margin: 0, fontFamily: "var(--font-tray-body, system-ui)", fontSize: 18, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.25 }}>{item.name}</h3>
         {item.description && <p style={{ margin: 0, fontSize: 13, color: "var(--student-muted)", lineHeight: 1.45 }}>{item.description}</p>}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", paddingTop: 8 }}>
@@ -711,7 +711,7 @@ function RegularCard({
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
-          <h3 style={{ margin: 0, fontFamily: "var(--font-bricolage, system-ui)", fontSize: 17, fontWeight: 500, letterSpacing: "-0.015em", lineHeight: 1.25 }}>{item.name}</h3>
+          <h3 style={{ margin: 0, fontFamily: "var(--font-tray-body, system-ui)", fontSize: 17, fontWeight: 500, letterSpacing: "-0.015em", lineHeight: 1.25 }}>{item.name}</h3>
           <DietDot diet={item.diet} />
         </div>
         {item.description && <p style={{ margin: "4px 0 0", fontSize: 14, color: "var(--student-muted)", lineHeight: 1.45 }}>{item.description}</p>}

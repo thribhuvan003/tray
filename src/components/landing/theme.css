@@ -1,0 +1,15 @@
+/* Shared look for the landing page and demos: painted food carts. */
+.tray-theme {
+  --peacock: #0a4a5e;
+  --peacock-deep: #06323f;
+  --enamel: #f6faf8;
+  --marigold: #f5a800;
+  --chilli: #c9251b;
+  --chilli-deep: #a81c13;
+  --leaf: #1b7045;
+  --ink: #0a242d;
+  --ink-soft: #40585f;
+  --hairline: #c9d8d8;
+  --display: var(--font-shrikhand), Georgia, serif;
+  --body: var(--font-tray-body), system-ui, sans-serif;
+}

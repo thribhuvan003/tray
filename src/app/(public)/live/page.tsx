@@ -82,8 +82,8 @@ const BLUE = "#1d3fbf";
 const RED = "#c13a2a";
 const LINE = "rgba(34,31,24,0.85)";
 const MUTED = "rgba(34,31,24,0.62)";
-const MONO = "var(--font-space-mono), ui-monospace, Menlo, monospace";
-const SERIF = "var(--font-fraunces), Georgia, serif";
+const MONO = "var(--font-jetbrains), ui-monospace, Menlo, monospace";
+const SERIF = "var(--font-tray-body), ui-sans-serif, system-ui";
 
 function StatTile({
   index,
