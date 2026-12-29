@@ -8,8 +8,8 @@ const PAPER = "#fffdf6";
 const INK = "#221f18";
 const BLUE = "#1d3fbf";
 const RED = "#c13a2a";
-const MONO = "var(--font-geist-mono), ui-monospace, monospace";
-const SERIF = "var(--font-fraunces), ui-serif, Georgia, serif";
+const MONO = "var(--font-jetbrains), ui-monospace, monospace";
+const SERIF = "var(--font-tray-body), ui-sans-serif, system-ui";
 
 export function QrPoster({
   outletName,

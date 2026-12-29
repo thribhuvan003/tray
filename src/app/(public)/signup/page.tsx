@@ -48,12 +48,12 @@ export default async function SignupPage({
           <Link href="/" className="inline-flex items-center gap-2 mb-10" aria-label="Tray home">
             <span
               className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-white text-[13px]"
-              style={{ background: "var(--color-ink, #1A1A19)", fontFamily: "var(--font-bricolage)", fontWeight: 900 }}
+              style={{ background: "var(--color-ink, #1A1A19)", fontFamily: "var(--font-tray-body)", fontWeight: 900 }}
             >
               T
             </span>
             <span
-              style={{ fontFamily: "var(--font-bricolage)", fontWeight: 800, fontSize: "1.3rem", letterSpacing: "-0.03em", color: "var(--color-ink, #1A1A19)" }}
+              style={{ fontFamily: "var(--font-tray-body)", fontWeight: 800, fontSize: "1.3rem", letterSpacing: "-0.03em", color: "var(--color-ink, #1A1A19)" }}
             >
               Tray
             </span>
@@ -63,7 +63,7 @@ export default async function SignupPage({
           <h1
             className="leading-[0.88] tracking-[-0.04em] uppercase mb-3"
             style={{
-              fontFamily: "var(--font-barlow, 'Barlow Condensed', sans-serif)",
+              fontFamily: "var(--font-tray-body, 'Barlow Condensed', sans-serif)",
               fontWeight: 900,
               fontSize: "clamp(2.6rem, 7vw, 4rem)",
               color: "var(--color-ink, #1A1A19)",
@@ -72,7 +72,7 @@ export default async function SignupPage({
             {copy.headline}{" "}
             <span
               style={{
-                fontFamily: "var(--font-fraunces, serif)",
+                fontFamily: "var(--font-tray-body, serif)",
                 fontStyle: "italic",
                 textTransform: "none",
                 fontWeight: 400,

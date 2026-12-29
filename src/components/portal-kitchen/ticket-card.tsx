@@ -534,7 +534,7 @@ function TicketActions({
           }}
           className="inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.985]"
           style={{
-            fontFamily: "var(--font-manrope), ui-sans-serif, system-ui",
+            fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui",
             fontSize: fullWidth ? "13px" : "10px",
             fontWeight: 800,
             color: "#92400e",
@@ -566,7 +566,7 @@ function TicketActions({
             }}
             className="inline-flex items-center justify-center gap-2 transition-all active:scale-[0.985] disabled:opacity-60 disabled:cursor-not-allowed"
             style={{
-              fontFamily: "var(--font-manrope), ui-sans-serif, system-ui",
+              fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui",
               fontSize: fullWidth ? "15px" : "12px",
               fontWeight: 800,
               color: "var(--kt-cream)",
