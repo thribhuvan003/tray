@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { Analytics } from "@vercel/analytics/next";
 import { AuthRescue } from "@/components/auth-rescue";
 import { trayFontVars } from "@/components/landing/fonts";
 import "./globals.css";
@@ -112,6 +113,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           richColors
           toastOptions={{ style: { fontFamily: "var(--font-sans)" } }}
         />
+        <Analytics />
       </body>
     </html>
   );
