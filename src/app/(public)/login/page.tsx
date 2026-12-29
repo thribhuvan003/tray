@@ -44,7 +44,7 @@ export default async function LoginPage({
       </a>
       <header className="login-header">
         <Link href="/" className="login-brand" aria-label="Tray home">
-          tray<span>.</span>
+          Tray
         </Link>
         <Link href="/#demos" className="login-back">
           Explore the demos <span aria-hidden="true">↗</span>
