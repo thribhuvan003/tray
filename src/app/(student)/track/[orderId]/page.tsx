@@ -66,6 +66,8 @@ export default async function TrackPage({ params }: { params: Promise<{ orderId:
       ? "completed"
       : payment?.refund_id === "manual_upi_refund_owed"
         ? "manual_required"
+        : payment?.refund_id === "manual_upi_not_received"
+          ? "not_received"
         : order.status === "cancelled_by_kitchen"
           ? "pending_reconciliation"
           : null;

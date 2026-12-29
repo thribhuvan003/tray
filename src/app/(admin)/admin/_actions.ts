@@ -699,7 +699,7 @@ export async function cancelOrderAsAdmin(
 export async function refundOrderAsAdmin(
   orderId: string,
   reason: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; manual?: boolean }> {
   const c = await adminContext();
   if (!c.ok) return { ok: false, error: c.error };
 
@@ -731,6 +731,10 @@ export async function refundOrderAsAdmin(
   });
 
   const result = await initiateRefundForOrder(orderId, c.tenant.id);
+  if (!result.ok && result.state === "manual_required") {
+    revalidatePath(`/c/${c.tenant.slug}/admin/orders`);
+    return { ok: true, manual: true };
+  }
   if (!result.ok) return { ok: false, error: result.error ?? "Refund failed" };
 
   logger.info("admin initiated refund", {
@@ -742,6 +746,66 @@ export async function refundOrderAsAdmin(
   });
 
   revalidatePath(`/c/${c.tenant.slug}/admin/orders`);
+  return { ok: true };
+}
+
+/** Closes a direct-UPI refund that only the stall can send. Moves no money itself. */
+export async function settleUpiRefund(
+  orderId: string,
+  outcome: "sent" | "not_received"
+): Promise<{ ok: boolean; error?: string }> {
+  const c = await adminContext();
+  if (!c.ok) return { ok: false, error: c.error };
+
+  const rate = await tenantRateLimit(c.tenant.id, "admin_action", c.user.id);
+  if (!rate.success) return { ok: false, error: "Too many admin actions — slow down" };
+
+  const admin = getAdminClient(c.tenant.id);
+  const sent = outcome === "sent";
+
+  // Matching on the "owed" marker means a second click finds nothing to change.
+  let close = admin
+    .from("payments")
+    .update({
+      status: sent ? "refunded" : "failed",
+      refund_id: sent ? "manual_upi_refund_sent" : "manual_upi_not_received",
+    } as any)
+    .eq("order_id", orderId)
+    .eq("tenant_id", c.tenant.id)
+    .eq("refund_id" as any, "manual_upi_refund_owed");
+  // Staff already saw a confirmed payment arrive, so it can only be sent back.
+  if (!sent) close = close.eq("status", "initiated");
+  const { data: payment, error } = await close.select("id").maybeSingle<{ id: string }>();
+  if (error) {
+    logger.error("upi refund could not be closed", error, { tenant_id: c.tenant.id, order_id: orderId });
+    return { ok: false, error: "That didn't save. Try again." };
+  }
+  if (!payment) return { ok: false, error: "This refund is already closed. Refresh the page." };
+
+  if (sent) {
+    const { error: orderError } = await admin
+      .from("orders")
+      .update({ status: "refunded" as any })
+      .eq("id", orderId)
+      .eq("tenant_id", c.tenant.id)
+      .select("id")
+      .maybeSingle();
+    if (orderError) {
+      logger.error("refunded order kept its old status", orderError, { tenant_id: c.tenant.id, order_id: orderId });
+    }
+  }
+
+  await admin.from("audit_logs").insert({
+    tenant_id: c.tenant.id,
+    actor_user_id: c.user.id,
+    action: sent ? "order.upi_refund_sent" : "order.upi_payment_not_received",
+    target_type: "order",
+    target_id: orderId,
+    meta: {},
+  });
+
+  revalidatePath(`/c/${c.tenant.slug}/admin/orders`);
+  revalidatePath(`/c/${c.tenant.slug}/track/${orderId}`);
   return { ok: true };
 }
 

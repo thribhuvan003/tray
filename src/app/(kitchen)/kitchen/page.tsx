@@ -6,6 +6,7 @@ import { resolveFeatures } from "@/lib/features";
 import { getServerClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/get-user";
 import { KitchenBoard } from "@/components/portal-kitchen/board";
+import { startOfDayIST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -80,8 +81,7 @@ export default async function KitchenPage() {
   }
 
   const supabase = await getServerClient(tenant.id);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfDayIST();
   const todayIso = today.toISOString();
 
   const [{ data: orders }, { data: menuItems }] = await Promise.all([

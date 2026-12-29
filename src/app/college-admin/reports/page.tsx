@@ -4,6 +4,8 @@ import { getServerClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { IndianRupee, ShoppingBag, Trophy } from "lucide-react";
 import { getVerifiedAuthUser } from "@/lib/auth/verified-user";
+import { countsAsSale } from "@/lib/sales";
+import { startOfDayIST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -42,8 +44,7 @@ export default async function ReportsPage() {
 
   const tenantIds = (tenants ?? []).map((t) => t.id);
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = startOfDayIST();
   const todayIso = startOfDay.toISOString();
 
   let totalOrdersToday = 0;
@@ -54,14 +55,12 @@ export default async function ReportsPage() {
   if (tenantIds.length > 0) {
     const { data: orders } = await admin
       .from("orders")
-      .select("tenant_id, status, placed_at, total_paise")
+      .select("tenant_id, status, payment_verified, placed_at, total_paise")
       .in("tenant_id", tenantIds)
       .gte("placed_at", todayIso);
 
-    const EXCLUDED_STATUSES = new Set(["rejected", "expired", "refunded", "pending_payment"]);
     for (const o of orders ?? []) {
-      // Count and sum only confirmed/paid orders (exclude failed and unpaid)
-      if (!EXCLUDED_STATUSES.has(o.status)) {
+      if (countsAsSale(o)) {
         totalOrdersToday += 1;
         totalRevenueToday += o.total_paise ?? 0;
         orderCountByTenant[o.tenant_id] = (orderCountByTenant[o.tenant_id] ?? 0) + 1;

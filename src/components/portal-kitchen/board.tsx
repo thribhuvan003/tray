@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bell, BellOff, ChefHat, History as HistoryIcon, Radio, UserRoundCog, X } from "lucide-react";
 import { toast } from "sonner";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { cn, formatRupees, formatTimeIST } from "@/lib/utils";
+import { cn, formatRupees, formatTimeIST, startOfDayIST } from "@/lib/utils";
 import { toggleItemSpecial, createSpecialMenuItem } from "@/app/(admin)/admin/_actions";
 import { OrderColumn } from "./order-column";
 import { OtpVerifyDialog } from "./otp-verify-dialog";
@@ -389,8 +389,7 @@ export function KitchenBoard({
   // Reuses seenOrderIdsRef, playBell, newOrderFlash exactly.
   const refreshFn = async (onNewPlaced?: () => void) => {
     const sb = getBrowserClient();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = startOfDayIST();
     const { data } = await sb
       .from("orders")
       .select(

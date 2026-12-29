@@ -79,7 +79,7 @@ export function TrackPanel({
   order: Order;
   lines: Line[];
   tokenMode?: boolean;
-  refundState?: "completed" | "manual_required" | "pending_reconciliation" | null;
+  refundState?: "completed" | "manual_required" | "not_received" | "pending_reconciliation" | null;
 }) {
   const [order, setOrder] = useState(initial);
   const [otp, setOtp] = useState<string | null>(null);
@@ -233,8 +233,10 @@ export function TrackPanel({
                   {refundState === "completed"
                     ? "Refund completed."
                     : refundState === "manual_required"
-                      ? "Stall action required."
-                      : "Refund being reconciled."}
+                      ? "The stall owes you a refund."
+                      : refundState === "not_received"
+                      ? "No payment arrived."
+                      : "Your refund is being processed."}
                 </span>
               </>
             ) : tokenMode && (isTokenLive || isCollected) ? (
@@ -268,8 +270,10 @@ export function TrackPanel({
               {refundState === "completed"
                 ? "The refund is complete. Bank processing time may still vary."
                 : refundState === "manual_required"
-                  ? "You paid the stall directly by UPI. The stall must return this payment manually; the obligation is recorded for staff."
-                  : "The cancellation is complete, but the refund is still being reconciled. Staff can see the outstanding payment record."}
+                  ? "You paid the stall's UPI directly, so the stall sends the money back itself. It is on their list of refunds to send. If it doesn't arrive, show this page at the counter."
+                  : refundState === "not_received"
+                  ? "The stall says your UPI payment never reached them. If your bank shows it was sent, show this page and your UPI receipt at the counter."
+                  : "Your refund is being processed. This page updates when it is done."}
             </p>
           </div>
         </div>

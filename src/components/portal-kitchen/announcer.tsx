@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { useRealtimeWithFallback, type PostgresFilter } from "@/lib/hooks/use-realtime-with-fallback";
-import { formatRupees, formatTimeIST } from "@/lib/utils";
+import { formatRupees, formatTimeIST, startOfDayIST } from "@/lib/utils";
 import { logger } from "@/lib/logging";
 
 type OrderRow = {
@@ -178,8 +178,7 @@ export function Announcer({
     sweepInFlightRef.current = true;
     try {
       const sb = getBrowserClient();
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const today = startOfDayIST();
       const { data: orders } = await sb
         .from("orders")
         .select("id, short_code, total_paise, placed_at")

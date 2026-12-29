@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { ArrowDown, ArrowRight, ArrowUp, Copy, Download, IndianRupee, ListOrdered, Receipt, Timer, Wifi, WifiOff } from "lucide-react";
 import dayjs from "dayjs";
-import { formatRupees, formatTimeIST, fmtElapsed } from "@/lib/utils";
+import { countsAsSale } from "@/lib/sales";
+import { formatRupees, formatTimeIST, fmtElapsed, startOfDayIST } from "@/lib/utils";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import Link from "next/link";
 import { KpiCard } from "./kpi-card";
@@ -56,17 +57,6 @@ type ItemRow = {
   diet_snapshot: "veg" | "nonveg" | "egg";
   price_paise_snapshot: number;
 };
-
-const REVENUE_STATUSES = new Set<OrderRow["status"]>([
-  "placed",
-  "preparing",
-  "ready",
-  "collected",
-]);
-
-function isRevenueOrder(order: OrderRow) {
-  return order.payment_verified && REVENUE_STATUSES.has(order.status);
-}
 
 export function DashboardView({
   tenantName,
@@ -128,7 +118,7 @@ export function DashboardView({
   const scheduleMoneyRefreshRef = useRef<() => void>(() => {});
 
   const prevPaidCountRef = useRef(
-    initialTodayOrders.filter(isRevenueOrder).length
+    initialTodayOrders.filter(countsAsSale).length
   );
   const [newOrderFlash, setNewOrderFlash] = useState(false);
 
@@ -160,14 +150,9 @@ export function DashboardView({
     try {
       const sb = getBrowserClient();
       const now = new Date();
-      const startOfDay = new Date(now);
-      startOfDay.setHours(0, 0, 0, 0);
-      const start14d = new Date(now);
-      start14d.setDate(start14d.getDate() - 13);
-      start14d.setHours(0, 0, 0, 0);
-      const start7d = new Date(now);
-      start7d.setDate(start7d.getDate() - 6);
-      start7d.setHours(0, 0, 0, 0);
+      const startOfDay = startOfDayIST();
+      const start14d = startOfDayIST(13);
+      const start7d = startOfDayIST(6);
 
       const { data: orders14 } = await sb
         .from("orders")
@@ -183,7 +168,7 @@ export function DashboardView({
         const start7dIso = start7d.toISOString();
         const week = orders14.filter((o) => o.placed_at >= start7dIso);
         const today = week.filter((o) => o.placed_at >= todayIso);
-        const todayIds = today.filter(isRevenueOrder).map((o) => o.id);
+        const todayIds = today.filter(countsAsSale).map((o) => o.id);
 
         const elapsedMs = now.getTime() - startOfDay.getTime();
         const lwStart = new Date(startOfDay.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -196,7 +181,7 @@ export function DashboardView({
         setLiveTodayOrders(today);
         setLiveLastWeekToday(lastWeek);
 
-        const paidCount = today.filter(isRevenueOrder).length;
+        const paidCount = today.filter(countsAsSale).length;
         if (paidCount > prevPaidCountRef.current) {
           setNewOrderFlash(true);
           setTimeout(() => setNewOrderFlash(false), 8000);
@@ -387,7 +372,7 @@ export function DashboardView({
   // KPIs derived from live data (updated in real time via the resilient order_status_logs sub + refreshMoneyData).
   // Owner sees new paid orders, revenue move, top items change without manual refresh during rush.
   const kpis = useMemo(() => {
-    const paid = (rows: OrderRow[]) => rows.filter(isRevenueOrder);
+    const paid = (rows: OrderRow[]) => rows.filter(countsAsSale);
     const today = paid(liveTodayOrders);
     const prior = paid(liveLastWeekToday);
 
@@ -441,7 +426,7 @@ export function DashboardView({
       days.push({ label: d.format("ddd").toUpperCase(), key: d.format("YYYY-MM-DD"), revenue: 0 });
     }
     for (const o of liveOrdersWeek) {
-      if (!isRevenueOrder(o)) continue;
+      if (!countsAsSale(o)) continue;
       const k = dayjs(o.placed_at).format("YYYY-MM-DD");
       const b = days.find((x) => x.key === k);
       if (b) b.revenue += o.total_paise;
@@ -452,7 +437,7 @@ export function DashboardView({
   const heatmap = useMemo(() => {
     const grid: number[][] = Array.from({ length: 7 }, () => Array(12).fill(0));
     for (const o of liveOrdersWeek) {
-      if (!isRevenueOrder(o)) continue;
+      if (!countsAsSale(o)) continue;
       const d = dayjs(o.placed_at);
       const dow = (d.day() + 6) % 7;
       const hour = d.hour();

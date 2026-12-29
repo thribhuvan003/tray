@@ -5,7 +5,7 @@ import { ArrowLeft, ChefHat } from "lucide-react";
 import { resolveTenant } from "@/lib/tenant";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth/get-user";
-import { formatRupees, formatTimeIST } from "@/lib/utils";
+import { formatRupees, formatTimeIST, startOfDayIST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -62,8 +62,7 @@ export default async function KitchenHistoryPage() {
 
   // Use a raw RPC-style query via .from() with manual join — Supabase JS doesn't
   // support GROUP BY, so we fetch orders and items separately and merge in TS.
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfDayIST();
   const todayIso = today.toISOString();
 
   const [{ data: rawOrders }, { data: rawItems }] = await Promise.all([

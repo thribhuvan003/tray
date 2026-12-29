@@ -3,8 +3,10 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { DashboardView } from "@/components/portal-admin/dashboard-view";
 import { WelcomeBanner } from "@/components/portal-admin/welcome-banner";
 import { CanteenLinks } from "@/components/portal-admin/canteen-links";
+import { countsAsSale } from "@/lib/sales";
 import { env } from "@/lib/env";
 import { requireTenantContext } from "@/lib/tenant";
+import { startOfDayIST } from "@/lib/utils";
 
 type OrderRow = {
   id: string;
@@ -82,11 +84,8 @@ export default async function DashboardPage({
     }
   }
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const start14d = new Date();
-  start14d.setDate(start14d.getDate() - 13);
-  start14d.setHours(0, 0, 0, 0);
+  const startOfDay = startOfDayIST();
+  const start14d = startOfDayIST(13);
 
   // Pull 14 days so we can compute deltas vs the prior 7-day window.
   const [{ data: orders14 }, { data: logs }] = await Promise.all([
@@ -109,15 +108,12 @@ export default async function DashboardPage({
   ]);
 
   const todayIso = startOfDay.toISOString();
-  const start7d = new Date();
-  start7d.setDate(start7d.getDate() - 6);
-  start7d.setHours(0, 0, 0, 0);
+  const start7d = startOfDayIST(6);
   const start7dIso = start7d.toISOString();
   const ordersWeek = (orders14 ?? []).filter((o) => o.placed_at >= start7dIso);
   const todayOrders = ordersWeek.filter((o) => o.placed_at >= todayIso);
-  const revenueStatuses = new Set(["placed", "preparing", "ready", "collected"]);
   const todayIds = todayOrders
-    .filter((order) => order.payment_verified && revenueStatuses.has(order.status))
+    .filter(countsAsSale)
     .map((order) => order.id);
 
   // Scope order_items to today only — the previous version pulled every row

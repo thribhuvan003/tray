@@ -36,6 +36,15 @@ export function formatDateIST(d: Date | string) {
   }).format(date);
 }
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Midnight in India, `daysAgo` days back. Servers run on UTC, so setHours(0) is 5:30 AM here. */
+export function startOfDayIST(daysAgo = 0, now = new Date()) {
+  const day = Math.floor((now.getTime() + IST_OFFSET_MS) / DAY_MS) - daysAgo;
+  return new Date(day * DAY_MS - IST_OFFSET_MS);
+}
+
 export function elapsedSeconds(from: Date | string) {
   const t = typeof from === "string" ? new Date(from).getTime() : from.getTime();
   return Math.floor((Date.now() - t) / 1000);

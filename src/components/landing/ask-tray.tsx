@@ -1,28 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { quickAnswer } from "./quick-answers";
 import "./ask-tray.css";
 
 type Message = { role: "user" | "assistant"; content: string };
 
-/** Answered on the spot, without calling the model. */
+/** Answered on the spot, without calling the server. */
 const starters = [
-  {
-    question: "What is Tray for?",
-    answer:
-      "It takes food orders by QR. Customers scan your code, order and pay on their phone, and come to the counter when the food is ready.",
-  },
-  {
-    question: "Why not just queue at the counter?",
-    answer:
-      "In a queue, people wait to order and then wait again for the food. With Tray they wait wherever they like, and your counter only handles pickups.",
-  },
-  {
-    question: "How do I get paid?",
-    answer:
-      "Customers pay your own UPI directly. You check the credit in your UPI app and confirm it in Tray before cooking. Razorpay checkout is there if you don’t want to check by hand.",
-  },
-];
+  "What is Tray?",
+  "Why not just queue?",
+  "How do I get paid?",
+  "How do refunds work?",
+].map((question) => ({ question, answer: quickAnswer(question)! }));
 
 export function AskTray() {
   const [open, setOpen] = useState(false);
@@ -83,7 +73,7 @@ export function AskTray() {
         <div className="lp-ask-log" ref={log} role="log">
           {messages.length === 0 && !busy && (
             <div className="lp-ask-starters">
-              <p>New here? Start with one of these.</p>
+              <p>Type a question, or start with one of these.</p>
               {starters.map(({ question, answer }) => (
                 <button
                   key={question}

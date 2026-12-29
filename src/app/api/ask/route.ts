@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { questions } from "@/components/landing/questions";
+import { helperFacts, quickAnswer } from "@/components/landing/quick-answers";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logging";
 import { rateLimit } from "@/lib/rate-limit";
@@ -26,6 +27,7 @@ Facts about Tray:
 - The kitchen board shows orders to start and mark ready. The owner's side shows sales and lets them mark a dish sold out.
 - Anyone can try the customer, kitchen and owner demos on this page without signing in. To start, press "Set up my stall".
 ${questions.map((q) => `- ${q.question} ${q.answer}`).join("\n")}
+${helperFacts}
 
 Rules:
 - Use only these facts. If they don't cover the question, say you don't know and suggest trying a demo. Never invent prices, customers, numbers or features.
@@ -33,11 +35,12 @@ Rules:
 - If the question isn't about Tray or running a food stall, say you can only help with Tray.
 - Never ask for payment details, passwords or codes. You cannot see orders or accounts.`;
 
+const NO_ANSWER =
+  "I can’t answer that one right now. I can help with ordering, payments, refunds, charges and setting up a stall, or you can open a demo on this page.";
+
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function POST(req: NextRequest) {
-  if (!env.NVIDIA_API_KEY) return fail("The helper is switched off.", 503);
-
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return fail("Please keep your question under 300 characters.", 400);
 
@@ -47,10 +50,16 @@ export async function POST(req: NextRequest) {
   const everyone = await rateLimit("ask:all", { limit: 500, windowMs: 86_400_000 });
   if (!everyone.success) return fail("The helper is resting for today. The demos still work.", 429);
 
+  // Short, common questions don't need the model. Longer ones may ask about more than one thing.
+  const question = body.data.messages[body.data.messages.length - 1]!.content;
+  const ready = quickAnswer(question);
+  if (ready && question.split(/\s+/).length <= 12) return NextResponse.json({ answer: ready });
+
   try {
+    if (!env.NVIDIA_API_KEY) throw new Error("No model key");
     const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
       method: "POST",
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(9_000),
       headers: { Authorization: `Bearer ${env.NVIDIA_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "qwen/qwen4-35b-a3b",
@@ -66,6 +75,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ answer });
   } catch (error) {
     logger.error("ask helper failed", error);
-    return fail("The helper didn't answer. Try again, or open a demo.", 502);
+    return NextResponse.json({ answer: ready ?? NO_ANSWER });
   }
 }

@@ -3,20 +3,30 @@ import { headers } from "next/headers";
 import { Download } from "lucide-react";
 import { resolveTenant } from "@/lib/tenant";
 import { getServerClient } from "@/lib/supabase/server";
-import { formatRupees } from "@/lib/utils";
+import { formatRupees, startOfDayIST } from "@/lib/utils";
 import { OrdersTable } from "@/components/portal-admin/orders-table";
+import { RefundsOwed } from "@/components/portal-admin/refunds-owed";
+import { countsAsSale } from "@/lib/sales";
 
 type Row = {
   id: string;
   short_code: string;
   status: string;
   total_paise: number;
+  payment_verified: boolean;
   placed_at: string;
   customer_name: string | null;
   order_type: "takeaway" | "dine_in";
   table_label: string | null;
 };
 
+
+type OwedRow = {
+  order_id: string;
+  amount_paise: number;
+  status: string;
+  orders: { short_code: string; customer_name: string | null };
+};
 
 export const dynamic = "force-dynamic";
 
@@ -27,22 +37,30 @@ export default async function OrdersPage() {
   if (!tenant) return null;
   const supabase = await getServerClient(tenant.id);
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = startOfDayIST();
   const todayIso = startOfDay.toISOString();
 
   const { data: orders } = await supabase
     .from("orders")
-    .select("id, short_code, status, total_paise, placed_at, customer_name, order_type, table_label")
+    .select("id, short_code, status, total_paise, payment_verified, placed_at, customer_name, order_type, table_label")
     .eq("tenant_id", tenant.id)
     .order("placed_at", { ascending: false })
     .limit(100)
     .returns<Row[]>();
 
+  const { data: owed } = await supabase
+    .from("payments")
+    .select("order_id, amount_paise, status, orders!inner(short_code, customer_name)")
+    .eq("tenant_id", tenant.id)
+    .eq("refund_id" as any, "manual_upi_refund_owed")
+    .in("status", ["initiated", "captured"])
+    .order("created_at", { ascending: true })
+    .returns<OwedRow[]>();
+
   const allOrders = orders ?? [];
   const todayOrders = allOrders.filter((o) => o.placed_at >= todayIso);
   const todayRevenue = todayOrders
-    .filter((o) => !["pending_payment", "rejected", "expired"].includes(o.status))
+    .filter(countsAsSale)
     .reduce((acc, o) => acc + o.total_paise, 0);
 
   // Build today's export URL
@@ -72,6 +90,16 @@ export default async function OrdersPage() {
           </a>
         </div>
       </div>
+
+      <RefundsOwed
+        refunds={(owed ?? []).map((row) => ({
+          orderId: row.order_id,
+          shortCode: row.orders.short_code,
+          customerName: row.orders.customer_name,
+          amountPaise: row.amount_paise,
+          confirmed: row.status === "captured",
+        }))}
+      />
 
       {/* Today's summary strip */}
       <div className="mb-4 flex flex-wrap gap-4 rounded-xl border border-graphite-200/[0.08] bg-graphite-700/60 px-5 py-3">
