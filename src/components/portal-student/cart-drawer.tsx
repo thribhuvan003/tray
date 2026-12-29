@@ -3,7 +3,7 @@
 import { Drawer } from "vaul";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, ShoppingCart, Trash2, UtensilsCrossed, X } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCart, cartTotalPaise, cartItemCount } from "@/lib/cart/store";
@@ -55,6 +55,7 @@ export function CartDrawer({ tenantSlug, tenantName }: { tenantSlug: string; ten
   const orderingUnavailableReason = useCart((s) => s.orderingUnavailableReason);
   const router = useRouter();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const checkoutKey = useRef<string | null>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -88,11 +89,13 @@ export function CartDrawer({ tenantSlug, tenantName }: { tenantSlug: string; ten
 
     start(async () => {
       try {
+        if (!checkoutKey.current) checkoutKey.current = crypto.randomUUID();
         const res = await placeOrder(
           lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty })),
           note,
           orderType,
-          orderType === "dine_in" ? tableLabel.trim().toUpperCase() : null
+          orderType === "dine_in" ? tableLabel.trim().toUpperCase() : null,
+          checkoutKey.current
         );
         clearTimeout(slowTimer);
         toast.dismiss("checkout-slow");
@@ -113,6 +116,7 @@ export function CartDrawer({ tenantSlug, tenantName }: { tenantSlug: string; ten
         if (res.queueWarning) {
           toast.warning("Kitchen is very busy right now — expect a longer wait", { duration: 6000 });
         }
+        checkoutKey.current = null;
         clear();
         setOpen(false);
         router.push(`/c/${tenantSlug}/pay/${res.orderId}`);

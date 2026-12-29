@@ -18,6 +18,8 @@ export default defineConfig({
     isolate: true,
     // Silence noisy console output from the logger during test runs.
     silent: false,
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

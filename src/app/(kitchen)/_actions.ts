@@ -383,6 +383,12 @@ export async function markItemSoldOut(
 
   if (updateErr) return { ok: false, error: updateErr.message };
 
+  const { invalidateCachePrefix, menuCacheKey, kitchenCacheKey } = await import("@/lib/cache/read-through");
+  const cacheDay = new Date();
+  cacheDay.setHours(0, 0, 0, 0);
+  await invalidateCachePrefix(menuCacheKey(ctx.tenant.id));
+  await invalidateCachePrefix(kitchenCacheKey(ctx.tenant.id, cacheDay.toISOString()));
+
   await admin.from("audit_logs").insert({
     tenant_id: ctx.tenant.id,
     actor_user_id: ctx.user.id,

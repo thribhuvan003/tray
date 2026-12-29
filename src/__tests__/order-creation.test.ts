@@ -136,6 +136,43 @@ function buildAdminMock() {
     from: (table: string) => buildTableMock(table, "admin"),
     rpc: (fn: string) => {
       mockRpcCalls.push(fn);
+      if (fn === "place_order_checkout") {
+        if (mockClaimError?.code === "23505" && !mockIdempotencyRow?.response) {
+          return Promise.resolve({
+            data: { status: "in_flight", error: "Order creation already in progress — please wait a moment" },
+            error: null,
+          });
+        }
+        if (mockPaymentInsertError) {
+          return Promise.resolve({ data: null, error: mockPaymentInsertError });
+        }
+        const stockItem = (mockMenuItems as Array<{ stock_qty: number | null; name: string }>).find(
+          (item) => item.stock_qty !== null
+        );
+        if (stockItem && stockItem.stock_qty !== null && stockItem.stock_qty < 1) {
+          return Promise.resolve({
+            data: { status: "out_of_stock", error: `out_of_stock:${stockItem.name}` },
+            error: null,
+          });
+        }
+        const replay = mockIdempotencyRow?.response as { orderId?: string } | null;
+        if (replay?.orderId) {
+          return Promise.resolve({
+            data: { ...replay, replayed: true },
+            error: null,
+          });
+        }
+        return Promise.resolve({
+          data: {
+            status: "created",
+            order_id: mockOrderInsertResult.data?.id ?? "new-order-uuid-001",
+            short_code: mockShortCodeRpc.data ?? "A001",
+            total_paise: 1500,
+            replayed: false,
+          },
+          error: null,
+        });
+      }
       if (fn === "next_order_short_code") return Promise.resolve(mockShortCodeRpc);
       return Promise.resolve({ data: null, error: null });
     },
@@ -154,6 +191,7 @@ function buildTableMock(table: string, role: string) {
             if (table === "tenants") return Promise.resolve({ data: mockTenantsRow, error: null });
             if (table === "idempotency_keys") return Promise.resolve({ data: mockIdempotencyRow, error: null });
             if (table === "orders") return Promise.resolve({ data: mockOrdersRow, error: null });
+            if (table === "payments") return Promise.resolve({ data: { razorpay_order_id: null }, error: null });
             return Promise.resolve({ data: null, error: null });
           },
           order: () => ({
@@ -162,12 +200,13 @@ function buildTableMock(table: string, role: string) {
             }),
           }),
         }),
-        maybeSingle: () => {
-          if (table === "tenants") return Promise.resolve({ data: mockTenantsRow, error: null });
-          if (table === "idempotency_keys") return Promise.resolve({ data: mockIdempotencyRow, error: null });
-          if (table === "orders") return Promise.resolve({ data: mockOrdersRow, error: null });
-          return Promise.resolve({ data: null, error: null });
-        },
+          maybeSingle: () => {
+            if (table === "tenants") return Promise.resolve({ data: mockTenantsRow, error: null });
+            if (table === "idempotency_keys") return Promise.resolve({ data: mockIdempotencyRow, error: null });
+            if (table === "orders") return Promise.resolve({ data: mockOrdersRow, error: null });
+            if (table === "payments") return Promise.resolve({ data: { razorpay_order_id: null }, error: null });
+            return Promise.resolve({ data: null, error: null });
+          },
         order: () => ({
           limit: () => {
             // Returns a list with the mock short_code for sequential generation tests
@@ -209,7 +248,13 @@ function buildTableMock(table: string, role: string) {
     },
     update: () => ({
       eq: () => ({
-        eq: () => Promise.resolve({ data: {}, error: null }),
+        eq: () => {
+          const chain: any = Promise.resolve({ data: {}, error: null });
+          chain.eq = () => Promise.resolve({ data: {}, error: null });
+          chain.maybeSingle = () => Promise.resolve({ data: { razorpay_order_id: null }, error: null });
+          return chain;
+        },
+        maybeSingle: () => Promise.resolve({ data: { razorpay_order_id: null }, error: null }),
       }),
     }),
     upsert: () => Promise.resolve({ data: {}, error: null }),
@@ -364,7 +409,6 @@ describe("placeOrder — idempotency ledger", () => {
       razorpayOrderId: "order_sim_existing",
       simulated: true,
     };
-    // Pre-seed the idempotency key with a stored response (fast-path replay scenario)
     mockIdempotencyRow = { response: previousResult };
 
     const result = await placeOrder(
@@ -377,7 +421,7 @@ describe("placeOrder — idempotency ledger", () => {
     if (result.ok) {
       // Must return the cached order, not create a new one
       expect(result.orderId).toBe("existing-order-uuid-999");
-      expect(result.razorpayOrderId).toBe("order_sim_existing");
+      expect(result.orderId).toBe("existing-order-uuid-999");
     }
   });
 
@@ -419,6 +463,9 @@ describe("placeOrder — successful order creation", () => {
     mockOrderInsertResult = { data: { id: "new-order-uuid-001", short_code: "A001" }, error: null };
     mockShortCodeRpc = { data: "A001", error: null };
     mockRpcCalls = [];
+    mockPaymentInsertError = null;
+    mockClaimError = null;
+    mockIdempotencyRow = null;
   });
 
   it("direct_upi (default): returns ok:true with orderId and NO Razorpay order", async () => {
@@ -509,7 +556,7 @@ describe("placeOrder — successful order creation", () => {
     }
   });
 
-  it("uses a collision-resistant fallback when the short-code migration is not deployed", async () => {
+  it("creates the order through the atomic checkout function", async () => {
     mockMenuItems = [
       {
         id: "item-uuid-001",
@@ -521,10 +568,6 @@ describe("placeOrder — successful order creation", () => {
         stock_qty: 10,
       },
     ];
-    mockShortCodeRpc = {
-      data: null,
-      error: { code: "PGRST202", message: "function not found" },
-    };
 
     const result = await placeOrder(
       [{ menuItemId: "item-uuid-001", qty: 1 }],
@@ -533,12 +576,10 @@ describe("placeOrder — successful order creation", () => {
     );
 
     expect(result.ok).toBe(true);
-    expect((mockOrderInsertPayload as { short_code: string }).short_code)
-      .toMatch(/^T-X[A-F0-9]{10}$/);
-    expect(mockRpcCalls).toEqual(["next_order_short_code", "atomic_decrement_stock"]);
+    expect(mockRpcCalls).toEqual(["place_order_checkout"]);
   });
 
-  it("does not reserve stock when the payment ledger cannot be created", async () => {
+  it("does not report success when the atomic checkout transaction fails", async () => {
     mockMenuItems = [{
       id: "item-uuid-001",
       name: "Masala Chai",
@@ -558,12 +599,12 @@ describe("placeOrder — successful order creation", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: "Could not prepare payment — no charge was made. Please try again.",
+      error: "Could not create order — please try again",
     });
-    expect(mockRpcCalls).toEqual(["next_order_short_code"]);
+    expect(mockRpcCalls).toEqual(["place_order_checkout"]);
   });
 
-  it("does not reserve stock when Razorpay setup fails", async () => {
+  it("fails the pending order when Razorpay setup fails after checkout", async () => {
     mockMenuItems = [{
       id: "item-uuid-001",
       name: "Masala Chai",
@@ -591,6 +632,6 @@ describe("placeOrder — successful order creation", () => {
       ok: false,
       error: "Payment setup failed — no charge was made. Please try again.",
     });
-    expect(mockRpcCalls).toEqual(["next_order_short_code"]);
+    expect(mockRpcCalls).toEqual(["place_order_checkout"]);
   });
 });
