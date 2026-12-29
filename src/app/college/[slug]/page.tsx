@@ -473,7 +473,7 @@ export default async function CollegePortalPage({
               <div style={{ fontSize: "32px", marginBottom: "12px" }}>🌙</div>
               <p
                 style={{
-                  fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
+                  fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui",
                   fontSize: "22px",
                   fontStyle: "italic",
                   color: "var(--tl-ink-2)",

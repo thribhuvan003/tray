@@ -135,7 +135,7 @@ export function WalkInDialog({
           }}
         >
           <div>
-            <div style={{ fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui, fontSize: "20px", fontWeight: 500, color: "var(--kt-ink)" }}>
+            <div style={{ fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui", fontSize: "20px", fontWeight: 500, color: "var(--kt-ink)" }}>
               Walk-in <span style={{ fontStyle: "italic", color: "var(--kt-tomato)" }}>order</span>
             </div>
             <div style={{ fontFamily: "var(--font-jetbrains), ui-monospace, monospace", fontSize: "10px", color: "var(--kt-ink-3)", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: "2px" }}>
