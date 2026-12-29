@@ -734,13 +734,13 @@ export function KitchenBoard({
         >
           <div
             className="font-display font-bold"
-            style={{ fontSize: "64px", color: "var(--kt-tomato)", fontFamily: "var(--font-newsreader), ui-serif, Georgia", fontStyle: "italic" }}
+            style={{ fontSize: "64px", color: "var(--kt-tomato)", fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui, fontStyle: "italic" }}
           >
             !
           </div>
           <p
             className="font-display font-medium"
-            style={{ fontSize: "32px", fontFamily: "var(--font-newsreader), ui-serif, Georgia", color: "var(--kt-cream)" }}
+            style={{ fontSize: "32px", fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui, color: "var(--kt-cream)" }}
           >
             Session timeout
           </p>
@@ -792,7 +792,7 @@ export function KitchenBoard({
             padding: "6px 8px 18px",
             marginBottom: "14px",
             borderBottom: "1px solid var(--kt-line)",
-            fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+            fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
             fontWeight: 500,
             fontSize: "22px",
             letterSpacing: "-0.02em",
@@ -808,7 +808,7 @@ export function KitchenBoard({
               borderRadius: "8px",
               background: "var(--kt-tomato)",
               color: "var(--kt-cream)",
-              fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+              fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
               fontStyle: "italic",
               fontWeight: 500,
               fontSize: "18px",
@@ -1131,7 +1131,7 @@ export function KitchenBoard({
               </div>
               <h1
                 style={{
-                  fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+                  fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
                   fontWeight: 500,
                   fontSize: "clamp(22px, 5vw, 40px)",
                   letterSpacing: "-0.03em",
@@ -1158,7 +1158,7 @@ export function KitchenBoard({
                   style={{
                     gap: "6px",
                     color: connState === "online" ? "var(--kt-olive)" : connState === "reconnecting" ? "var(--kt-mustard)" : "var(--kt-tomato)",
-                    fontFamily: "var(--font-manrope), ui-sans-serif, system-ui",
+                    fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui",
                     fontWeight: 700,
                     fontSize: "12px",
                   }}
@@ -1342,7 +1342,7 @@ export function KitchenBoard({
                   <span
                     className="tabular"
                     style={{
-                      fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+                      fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
                       fontSize: "22px",
                       fontWeight: 600,
                       lineHeight: 1,
@@ -1756,7 +1756,7 @@ export function KitchenBoard({
                 alignItems: "center",
                 gap: "12px",
                 boxShadow: "0 4px 0 var(--kt-ink)",
-                fontFamily: "var(--font-manrope), ui-sans-serif, system-ui",
+                fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui",
                 fontWeight: 700,
                 fontSize: "15px",
                 cursor: "pointer",
@@ -1837,7 +1837,7 @@ export function KitchenBoard({
               <div className="flex items-center justify-between mb-4">
                 <h3
                   style={{
-                    fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+                    fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
                     fontSize: "22px",
                     fontStyle: "italic",
                     fontWeight: 600,
@@ -1964,7 +1964,7 @@ function KitchenKpiStrip({ orders, newOrderFlash }: { orders: OrderRow[]; newOrd
           <div
             className="tabular leading-none"
             style={{
-              fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+              fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
               fontSize: "clamp(24px, 3.5vw, 44px)",
               letterSpacing: "-0.03em",
               fontWeight: 500,
@@ -2095,7 +2095,7 @@ function PrepTotalsStrip({ orders, lines, onSessionExpired }: { orders: OrderRow
               <span
                 className="tabular leading-none"
                 style={{
-                  fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+                  fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
                   fontSize: "22px",
                   fontWeight: 500,
                   color: "var(--kt-tomato)",
@@ -2164,7 +2164,7 @@ function PrepTotalsStrip({ orders, lines, onSessionExpired }: { orders: OrderRow
               <span
                 className="tabular leading-none"
                 style={{
-                  fontFamily: "var(--font-newsreader), ui-serif, Georgia",
+                  fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
                   fontSize: "22px",
                   fontWeight: 500,
                   color: "var(--kt-tomato)",

@@ -31,7 +31,7 @@ const CSS = `
   --tl-ink-4:   rgba(232,228,220,0.18);
   --tl-accent:  #c4a882;
 
-  font-family: var(--font-geist), var(--font-inter), ui-sans-serif, system-ui;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -59,7 +59,7 @@ const CSS = `
 @media (min-width: 768px) { .tcp-nav-inner { padding: 13px 56px; } }
 .tcp-brand {
   display: flex; align-items: center; gap: 10px;
-  font-family: var(--font-instrument-serif), ui-serif, Georgia;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   font-size: 24px; letter-spacing: -0.02em; font-weight: 400; color: var(--tl-ink);
   text-decoration: none;
 }
@@ -67,12 +67,12 @@ const CSS = `
   width: 30px; height: 30px; border-radius: 7px;
   background: linear-gradient(135deg, var(--tl-accent), #8a7358);
   display: inline-flex; align-items: center; justify-content: center;
-  font-family: var(--font-instrument-serif), serif; font-size: 17px; color: var(--tl-bg);
+  font-family: var(--font-tray-body), sans-serif; font-size: 17px; color: var(--tl-bg);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
 }
 .tcp-brand-dot { font-style: italic; color: var(--tl-accent); }
 .tcp-nav-back {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--tl-ink-3); text-decoration: none;
   transition: color .15s;
@@ -101,7 +101,7 @@ const CSS = `
 @media (min-width: 768px) { .tcp-hero { padding: 80px 0 64px; } }
 
 .tcp-eyebrow {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
   color: var(--tl-ink-3); font-weight: 500;
   display: flex; align-items: center; gap: 12px;
@@ -110,7 +110,7 @@ const CSS = `
 .tcp-eyebrow-bar { width: 24px; height: 1px; background: var(--tl-accent); opacity: .6; }
 
 .tcp-h1 {
-  font-family: var(--font-instrument-serif), ui-serif, Georgia;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   font-weight: 400; font-size: clamp(52px, 9vw, 120px);
   line-height: 0.93; letter-spacing: -0.03em;
   margin: 0 0 28px;
@@ -122,7 +122,7 @@ const CSS = `
 }
 
 .tcp-hero-sub {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 12px; letter-spacing: 0.1em;
   color: var(--tl-ink-3); font-weight: 500;
   display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
@@ -188,7 +188,7 @@ const CSS = `
 .tcp-status {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 4px 10px; border-radius: 999px;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em;
   margin-bottom: 14px;
 }
@@ -216,19 +216,19 @@ const CSS = `
 
 /* ── Card body ── */
 .tcp-card-name {
-  font-family: var(--font-inter), var(--font-geist), ui-sans-serif;
+  font-family: var(--font-tray-body), ui-sans-serif;
   font-size: 18px; font-weight: 600;
   letter-spacing: -0.018em; line-height: 1.2;
   color: var(--tl-ink); margin: 0 0 6px;
 }
 .tcp-card-location {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--tl-ink-3); font-weight: 500;
   margin-bottom: 12px;
 }
 .tcp-card-tagline {
-  font-family: var(--font-instrument-serif), ui-serif, Georgia;
+  font-family: var(--font-tray-body), ui-sans-serif, system-ui;
   font-style: italic;
   font-size: 14.5px; line-height: 1.5;
   color: var(--tl-ink-2);
@@ -244,7 +244,7 @@ const CSS = `
   margin-top: auto;
 }
 .tcp-mess-badge {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 5px;
   background: var(--tl-bg-3); border: 1px solid var(--tl-line-2);
@@ -269,11 +269,11 @@ const CSS = `
   justify-content: space-between; gap: 12px;
 }
 .tcp-footer-brand {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; color: var(--tl-ink-4); letter-spacing: 0.1em; font-weight: 500;
 }
 .tcp-footer-updated {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11px; color: var(--tl-ink-4); letter-spacing: 0.06em;
 }
 
@@ -432,7 +432,7 @@ export default async function CollegePortalPage({
             <span>
               <span
                 className="tcp-hero-count"
-                style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}
+                style={{ fontFamily: "var(--font-jetbrains), ui-monospace, monospace" }}
               >
                 {canteens.length}
               </span>
@@ -442,7 +442,7 @@ export default async function CollegePortalPage({
             <span>
               <span
                 className="tcp-hero-count"
-                style={{ fontFamily: "var(--font-geist-mono), ui-monospace, monospace" }}
+                style={{ fontFamily: "var(--font-jetbrains), ui-monospace, monospace" }}
               >
                 {openCount}
               </span>
@@ -473,7 +473,7 @@ export default async function CollegePortalPage({
               <div style={{ fontSize: "32px", marginBottom: "12px" }}>🌙</div>
               <p
                 style={{
-                  fontFamily: "var(--font-instrument-serif), ui-serif, Georgia",
+                  fontFamily: "var(--font-tray-body), ui-sans-serif, system-ui,
                   fontSize: "22px",
                   fontStyle: "italic",
                   color: "var(--tl-ink-2)",
@@ -484,7 +484,7 @@ export default async function CollegePortalPage({
               </p>
               <p
                 style={{
-                  fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+                  fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
                   fontSize: "11px",
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
