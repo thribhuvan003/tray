@@ -2,9 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Mail } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { cn } from "@/lib/utils";
 
 // NOTE: Google OAuth requires "Google" provider enabled in Supabase Dashboard →
 // Authentication → Providers → Google, with a valid Client ID and Secret.
@@ -80,28 +78,20 @@ export function SignupForm({
 
   if (sent) {
     return (
-      <div className="rounded-2xl bg-[color:var(--color-ocean-500)]/8 border border-[color:var(--color-ocean-500)]/30 p-6 text-center">
-        <Mail size={32} strokeWidth={1.6} className="mx-auto text-[color:var(--color-ocean-500)] mb-3" />
-        <div className="font-medium">Confirm your email</div>
-        <p className="text-[13px] text-[color:var(--color-ink)]/65 mt-1">
-          We sent a link to <b className="text-[color:var(--color-ink)]">{email}</b>.
-        </p>
-      </div>
+      <p className="login-notice" role="status">
+        <b>Confirm your email.</b> We sent a link to {email}.
+      </p>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="login-form">
       {/* Google OAuth — primary sign-up option */}
-      <div className="flex flex-col gap-3 mb-4">
-        <button
-          type="button"
-          onClick={onGoogleSignIn}
+      <button
+        type="button"
+        onClick={onGoogleSignIn}
           disabled={pending}
-          className={cn(
-            "w-full h-12 rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-paper)] text-[14px] font-medium inline-flex items-center justify-center gap-2.5 transition-colors select-none",
-            pending ? "cursor-wait opacity-70" : "cursor-pointer hover:border-[color:var(--color-ocean-500)]/50 hover:bg-[color:var(--color-ocean-500)]/5"
-          )}
+          className="login-button login-google"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
             <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
@@ -111,50 +101,46 @@ export function SignupForm({
           </svg>
           Continue with Google
         </button>
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-[color:var(--color-line)]" />
-          <span className="text-[12px] text-[color:var(--color-ink)]/45 font-mono">or</span>
-          <div className="flex-1 h-px bg-[color:var(--color-line)]" />
-        </div>
-      </div>
+      <div className="login-divider">or use email</div>
 
-      <input
-        type="text"
-        required
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoComplete="name"
-        placeholder="Your name"
-        className="w-full h-12 px-4 rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-paper)] text-[14px] focus:outline-none focus:border-[color:var(--color-ocean-500)]"
-      />
-      <input
-        type="email"
-        required
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        autoComplete="email"
-        placeholder={allowedDomain ? `you@${allowedDomain}` : "you@example.com"}
-        className="w-full h-12 px-4 rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-paper)] text-[14px] focus:outline-none focus:border-[color:var(--color-ocean-500)]"
-      />
-      <input
-        type="password"
-        required
-        minLength={8}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        autoComplete="new-password"
-        placeholder="Password (8+ characters)"
-        className="w-full h-12 px-4 rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-paper)] text-[14px] focus:outline-none focus:border-[color:var(--color-ocean-500)]"
-      />
+      <label className="login-field">
+        Your name
+        <input
+          type="text"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="name"
+        />
+      </label>
+      <label className="login-field">
+        Email address
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          placeholder={allowedDomain ? `you@${allowedDomain}` : "you@example.com"}
+        />
+      </label>
+      <label className="login-field">
+        Password (8+ characters)
+        <input
+          type="password"
+          required
+          minLength={8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+        />
+      </label>
       <button
         type="submit"
         disabled={pending}
-        className={cn(
-          "h-12 rounded-xl bg-[color:var(--color-ocean-500)] text-white text-[14px] font-medium inline-flex items-center justify-center gap-2 hover:bg-[color:var(--color-ocean-500)]/85 transition-colors",
-          pending && "opacity-70 cursor-not-allowed"
-        )}
+        className="login-button login-submit"
       >
-        {pending ? "Creating…" : "Create account"} <ArrowRight size={15} />
+        {pending ? "Creating…" : "Create account"}
       </button>
     </form>
   );

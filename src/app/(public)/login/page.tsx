@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { safeNext } from "@/lib/auth/safe-redirect";
 import { SmartLoginForm } from "@/components/portal-student/smart-login-form";
 
+import "./login.css";
+
 export const metadata = { title: "Sign in — Tray" };
 
 export default async function LoginPage({
@@ -23,78 +25,75 @@ export default async function LoginPage({
 
   const infoMsg =
     sp.msg === "select-canteen"
-      ? "Signed in! Share your canteen URL with students so they can start ordering."
+      ? "Signed in! Share your stall link with customers so they can start ordering."
       : sp.msg === "already-has-canteen"
-      ? "Your canteen is already set up. Sign in below to reach your dashboard."
-      : undefined;
+        ? "Your stall is already set up. Sign in to open your dashboard."
+        : undefined;
+
+  const roleHint =
+    sp.role === "owner"
+      ? "FOR STALL OWNERS"
+      : sp.role === "kitchen"
+        ? "FOR KITCHEN STAFF"
+        : "YOUR STALL, CONNECTED";
 
   return (
-    <div
-      data-portal="student"
-      className="min-h-screen flex items-center justify-center px-5 py-12"
-      style={{ background: "var(--color-paper, #F4EFE6)" }}
-    >
-      <div className="w-full max-w-[400px]">
-        {/* Brand */}
-        <Link href="/" className="inline-flex items-center gap-2 mb-10" aria-label="Tray home">
-          <span
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-white text-[13px] font-black"
-            style={{ background: "var(--color-ink, #1A1A19)", fontFamily: "var(--font-bricolage)" }}
-          >
-            T
-          </span>
-          <span
-            style={{
-              fontFamily: "var(--font-bricolage)",
-              fontWeight: 800,
-              fontSize: "1.3rem",
-              letterSpacing: "-0.03em",
-              color: "var(--color-ink, #1A1A19)",
-            }}
-          >
-            Tray
-          </span>
+    <div className="tray-login">
+      <a className="login-skip" href="#login-main">
+        Skip to sign in
+      </a>
+      <header className="login-header">
+        <Link href="/" className="login-brand" aria-label="Tray home">
+          Tray
         </Link>
-
-        <h1
-          className="text-[1.65rem] font-bold tracking-tight mb-1"
-          style={{ color: "var(--color-ink)", fontFamily: "var(--font-bricolage)" }}
-        >
-          Welcome back
-        </h1>
-        <p className="text-[14px] mb-8" style={{ color: "var(--color-ink)", opacity: 0.5 }}>
-          Sign in to continue to your portal.
-        </p>
-
-        {/* Info / error banner */}
-        {(infoMsg || sp.error) && (
-          <div
-            className="mb-6 rounded-xl border px-4 py-3 text-[13px] leading-[1.55]"
-            style={
-              sp.error
-                ? { borderColor: "rgba(230,0,0,0.2)", background: "rgba(230,0,0,0.04)", color: "#c00" }
-                : { borderColor: "rgba(22,163,74,0.2)", background: "rgba(22,163,74,0.05)", color: "#15803d" }
-            }
-          >
-            {sp.error ?? infoMsg}
-          </div>
-        )}
-
-        <SmartLoginForm next={next} slug={slug} hintRole={sp.role} />
-
-        <div className="mt-8 pt-6 border-t border-[color:var(--color-line)]">
-          <p className="text-[13px] text-center" style={{ color: "var(--color-ink)", opacity: 0.45 }}>
-            Setting up a new canteen?{" "}
-            <Link
-              href="/get-started"
-              className="font-semibold hover:underline underline-offset-2"
-              style={{ color: "var(--color-ocean-500, #e60000)", opacity: 1 }}
+        <Link href="/#demos" className="login-back">
+          Explore the demos <span aria-hidden="true">↗</span>
+        </Link>
+      </header>
+      <main id="login-main" className="login-main">
+        <div className="login-card">
+          <p className="login-eyebrow">{roleHint}</p>
+          <h1>Welcome back.</h1>
+          <p className="login-intro">
+            Sign in to open your menu, kitchen or dashboard.
+          </p>
+          {(infoMsg || sp.error) && (
+            <p
+              className={`login-notice${sp.error ? " login-error" : ""}`}
+              role={sp.error ? "alert" : "status"}
             >
-              Get started →
+              {sp.error ?? infoMsg}
+            </p>
+          )}
+          <SmartLoginForm next={next} slug={slug} hintRole={sp.role} />
+          <p className="login-signup">
+            New to Tray?{" "}
+            <Link
+              href={
+                slug
+                  ? `/signup?tenant=${encodeURIComponent(slug)}`
+                  : "/get-started"
+              }
+            >
+              {slug ? "Create an account" : "Set up your stall"}
             </Link>
           </p>
+          <div className="login-demo">
+            <p>Just looking around?</p>
+            <Link href="/#demos">
+              Try Tray with sample data <span aria-hidden="true">→</span>
+            </Link>
+            <span>No account or payment needed.</span>
+          </div>
         </div>
-      </div>
+      </main>
+      <footer className="login-footer">
+        <span>Built for the daily rush.</span>
+        <nav aria-label="Legal">
+          <Link href="/legal/privacy">Privacy</Link>
+          <Link href="/legal/terms">Terms</Link>
+        </nav>
+      </footer>
     </div>
   );
 }

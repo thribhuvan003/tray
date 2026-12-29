@@ -39,7 +39,7 @@ export default function GlobalError({
         <div style={{ maxWidth: "440px", width: "100%" }}>
           <p
             style={{
-              fontFamily: "var(--font-dm-mono, monospace)",
+              fontFamily: "var(--font-jetbrains, monospace)",
               fontSize: "10px",
               fontWeight: 700,
               letterSpacing: "0.28em",
@@ -65,7 +65,7 @@ export default function GlobalError({
             Something{" "}
             <span
               style={{
-                fontFamily: "'Fraunces', serif",
+                fontFamily: "system-ui, sans-serif",
                 fontStyle: "italic",
                 textTransform: "none",
                 fontWeight: 400,
