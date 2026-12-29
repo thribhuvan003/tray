@@ -44,18 +44,7 @@ A customer screenshot or pickup code is not proof of payment. Duplicate Razorpay
 
 Next.js 15, React 19, TypeScript, and Tailwind CSS power the application. Supabase provides authentication, PostgreSQL, file storage, and Realtime. Vercel hosts the app; Upstash Redis provides distributed rate limiting.
 
-```mermaid
-flowchart TD
-  Portals["Customer, kitchen, and owner portals"] --> Auth["Supabase Auth"]
-  Portals --> App["Next.js routes and server actions"]
-  App --> Checks["Session, role, tenant, and rate-limit checks"]
-  Checks --> DB["Supabase PostgreSQL: RLS and database functions"]
-  Checks --> Gateway["Razorpay checkout and refunds"]
-  Gateway --> Hooks["Verified webhooks and reconciliation"]
-  Hooks --> DB
-  DB --> Realtime["Supabase Realtime"]
-  Realtime --> Portals
-```
+![Tray architecture](./docs/architecture.svg)
 
 - **Tenant scope:** a stall or canteen is a tenant. Routes such as `/c/<slug>/menu` resolve that tenant; Supabase clients pass its ID through `x-tenant-id`. PostgreSQL row-level security uses the tenant context and user permissions.
 - **Access:** production order placement requires a signed-in customer. Staff and admin actions also check the user's role. Server-only service-role operations bypass RLS and must explicitly enforce tenant scope.
