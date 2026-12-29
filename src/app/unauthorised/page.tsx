@@ -29,7 +29,7 @@ export default async function UnauthorisedPage() {
         background:
           "radial-gradient(circle at 20% 20%, rgba(230,0,0,0.06), transparent 40%), var(--tray-bg, #F4EFE6)",
         color: "var(--tray-ink, #1A1A19)",
-        fontFamily: "var(--font-geist, system-ui)",
+        fontFamily: "var(--font-tray-body, system-ui)",
       }}
     >
       <div className="w-full max-w-md">
@@ -41,13 +41,13 @@ export default async function UnauthorisedPage() {
         >
           <span
             className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-white text-[12px] font-bold"
-            style={{ background: "var(--tray-ink, #1A1A19)", fontFamily: "var(--font-bricolage)" }}
+            style={{ background: "var(--tray-ink, #1A1A19)", fontFamily: "var(--font-tray-body)" }}
           >
             T
           </span>
           <span
             className="tracking-[-0.02em]"
-            style={{ fontFamily: "var(--font-bricolage)", fontWeight: 700, fontSize: "1.15rem" }}
+            style={{ fontFamily: "var(--font-tray-body)", fontWeight: 700, fontSize: "1.15rem" }}
           >
             Tray
           </span>
@@ -56,7 +56,7 @@ export default async function UnauthorisedPage() {
         {/* Status tag */}
         <p
           className="text-[0.72rem] font-bold uppercase tracking-[0.28em] mb-5"
-          style={{ fontFamily: "var(--font-dm-mono)", color: "var(--tray-clay, #e60000)" }}
+          style={{ fontFamily: "var(--font-jetbrains)", color: "var(--tray-clay, #e60000)" }}
         >
           Access restricted
         </p>
@@ -65,7 +65,7 @@ export default async function UnauthorisedPage() {
         <h1
           className="leading-[0.9] tracking-[-0.04em] uppercase mb-4"
           style={{
-            fontFamily: "var(--font-barlow, var(--font-bricolage))",
+            fontFamily: "var(--font-tray-body, var(--font-tray-body))",
             fontWeight: 900,
             fontSize: "clamp(2.2rem, 6vw, 3.2rem)",
           }}
@@ -73,7 +73,7 @@ export default async function UnauthorisedPage() {
           Wrong door.{" "}
           <span
             style={{
-              fontFamily: "var(--font-fraunces, serif)",
+              fontFamily: "var(--font-tray-body, serif)",
               fontStyle: "italic",
               textTransform: "none",
               fontWeight: 400,
@@ -106,7 +106,7 @@ export default async function UnauthorisedPage() {
                 <span className="block text-[14px] font-semibold">{label}</span>
                 <span
                   className="block text-[11px] mt-0.5 opacity-50 uppercase tracking-wider"
-                  style={{ fontFamily: "var(--font-dm-mono)" }}
+                  style={{ fontFamily: "var(--font-jetbrains)" }}
                 >
                   {hint}
                 </span>

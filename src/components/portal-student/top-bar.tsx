@@ -188,7 +188,7 @@ export function StudentTopBar({ tenant, siblings = [], user }: Props) {
           <span
             className="hidden tracking-[-0.02em] sm:inline"
             style={{
-              fontFamily: "var(--font-bricolage)",
+              fontFamily: "var(--font-tray-body)",
               fontWeight: 700,
               fontSize: "1.2rem",
             }}
