@@ -83,38 +83,48 @@ export default async function KitchenPage() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const todayIso = today.toISOString();
+  const { cachedJson, kitchenCacheKey } = await import("@/lib/cache/read-through");
 
-  const [{ data: orders }, { data: menuItems }] = await Promise.all([
-    supabase
-      .from("orders")
-      .select(
-        "id, short_code, status, total_paise, placed_at, ready_at, collected_at, customer_name, order_type, table_label, otp_attempts, payment_verified"
-      )
-      .eq("tenant_id", tenant.id)
-      .in("status", ["placed", "preparing", "ready", "collected"])
-      .gte("placed_at", todayIso)
-      .order("placed_at", { ascending: true })
-      .limit(300) // raised from 120 — handles high-volume campus canteens (150+ orders/day)
-      .returns<OrderRow[]>(),
-    supabase
-      .from("menu_items")
-      .select("id, name, price_paise, diet, is_special, in_stock, category_id")
-      .eq("tenant_id", tenant.id)
-      .eq("status", "live")
-      .order("sort_order")
-      .returns<KitchenMenuItemRow[]>(),
-  ]);
+  // Kitchen boards poll together. A 2s cache collapses identical reads; status
+  // changes invalidate the key so a ticket does not sit stale past that window.
+  const board = await cachedJson(kitchenCacheKey(tenant.id, todayIso), 2_000, async () => {
+    const [{ data: orders }, { data: menuItems }] = await Promise.all([
+      supabase
+        .from("orders")
+        .select(
+          "id, short_code, status, total_paise, placed_at, ready_at, collected_at, customer_name, order_type, table_label, otp_attempts, payment_verified"
+        )
+        .eq("tenant_id", tenant.id)
+        .in("status", ["placed", "preparing", "ready", "collected"])
+        .gte("placed_at", todayIso)
+        .order("placed_at", { ascending: true })
+        .limit(300) // raised from 120 — handles high-volume campus canteens (150+ orders/day)
+        .returns<OrderRow[]>(),
+      supabase
+        .from("menu_items")
+        .select("id, name, price_paise, diet, is_special, in_stock, category_id")
+        .eq("tenant_id", tenant.id)
+        .eq("status", "live")
+        .order("sort_order")
+        .returns<KitchenMenuItemRow[]>(),
+    ]);
 
-  const orderIds = (orders ?? []).map((o) => o.id);
-  let filteredLines: LineRow[] = [];
-  if (orderIds.length > 0) {
-    const { data: lines } = await supabase
-      .from("order_items")
-      .select("id, order_id, name_snapshot, qty, diet_snapshot, menu_item_id")
-      .in("order_id", orderIds)
-      .returns<LineRow[]>();
-    filteredLines = lines ?? [];
-  }
+    const orderIds = (orders ?? []).map((o) => o.id);
+    let lines: LineRow[] = [];
+    if (orderIds.length > 0) {
+      const { data: lineRows } = await supabase
+        .from("order_items")
+        .select("id, order_id, name_snapshot, qty, diet_snapshot, menu_item_id")
+        .in("order_id", orderIds)
+        .returns<LineRow[]>();
+      lines = lineRows ?? [];
+    }
+    return { orders: orders ?? [], menuItems: menuItems ?? [], lines };
+  });
+
+  const orders = board.orders;
+  const menuItems = board.menuItems;
+  const filteredLines = board.lines;
 
   return (
     <KitchenBoard

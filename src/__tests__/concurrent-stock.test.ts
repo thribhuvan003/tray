@@ -45,6 +45,23 @@ const STOCK_LIMIT = 5;
 let stockRemaining = STOCK_LIMIT;
 
 const mockRpc = vi.fn().mockImplementation((fn: string) => {
+  if (fn === "place_order_checkout") {
+    if (stockRemaining > 0) {
+      stockRemaining--;
+      capturedOrders++;
+      return Promise.resolve({
+        data: {
+          status: "created",
+          order_id: `order-${capturedOrders}`,
+          short_code: `T-${capturedOrders}`,
+          total_paise: 2000,
+          replayed: false,
+        },
+        error: null,
+      });
+    }
+    return Promise.resolve({ data: { status: "out_of_stock", error: "out_of_stock:Crispy Samosa" }, error: null });
+  }
   if (fn === "atomic_decrement_stock") {
     if (stockRemaining > 0) {
       stockRemaining--;
@@ -214,6 +231,23 @@ describe("Concurrent stock — atomic decrement prevents overselling", () => {
     stockRemaining = STOCK_LIMIT;
     capturedOrders = 0;
     mockRpc.mockImplementation((fn: string) => {
+      if (fn === "place_order_checkout") {
+        if (stockRemaining > 0) {
+          stockRemaining--;
+          capturedOrders++;
+          return Promise.resolve({
+            data: {
+              status: "created",
+              order_id: `order-${capturedOrders}`,
+              short_code: `T-${capturedOrders}`,
+              total_paise: 2000,
+              replayed: false,
+            },
+            error: null,
+          });
+        }
+        return Promise.resolve({ data: { status: "out_of_stock", error: "out_of_stock:Crispy Samosa" }, error: null });
+      }
       if (fn === "atomic_decrement_stock") {
         if (stockRemaining > 0) { stockRemaining--; return Promise.resolve({ data: "ok", error: null }); }
         return Promise.resolve({ data: "out_of_stock:Crispy Samosa", error: null });
@@ -269,8 +303,13 @@ describe("Concurrent stock — atomic decrement prevents overselling", () => {
     // Reset mock to return out_of_stock for any qty > remaining
     stockRemaining = 2;
     mockRpc.mockImplementation((fn: string) => {
-      if (fn === "atomic_decrement_stock") {
-        return Promise.resolve({ data: "out_of_stock:Crispy Samosa", error: null });
+      if (fn === "place_order_checkout" || fn === "atomic_decrement_stock") {
+        return Promise.resolve({
+          data: fn === "place_order_checkout"
+            ? { status: "out_of_stock", error: "out_of_stock:Crispy Samosa" }
+            : "out_of_stock:Crispy Samosa",
+          error: null,
+        });
       }
       if (fn === "next_order_short_code") {
         return Promise.resolve({ data: "T-2402", error: null });

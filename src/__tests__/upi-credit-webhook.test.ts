@@ -37,7 +37,19 @@ function makeReq(body, secret = SECRET) {
 // Admin client: tenants lookup returns our tenant+secret; orders matcher returns
 // the given pending rows; rpc returns rpcResult; upi_credit_events insert succeeds.
 function adminWith({ tenantRow, matchRows, rpcResult }) {
-  const rpc = vi.fn().mockResolvedValue({ data: rpcResult, error: null });
+  const rpc = vi.fn().mockImplementation((fn: string) => {
+    if (fn === "process_upi_credit") {
+      return Promise.resolve({
+        data: {
+          status: rpcResult,
+          matched: rpcResult === "captured" && matchRows.length > 0,
+          order_id: matchRows[0]?.id ?? null,
+        },
+        error: null,
+      });
+    }
+    return Promise.resolve({ data: rpcResult, error: null });
+  });
   const impl = () => ({
     from: (table) => {
       if (table === "tenants") {
@@ -87,22 +99,23 @@ describe("upi-credit listener", () => {
     const json = await res.json();
     expect(json.matched).toBe(true);
     expect(rpc).toHaveBeenCalledWith(
-      "safe_capture_upi_credit",
-      expect.objectContaining({ p_order_id: "order-1", p_amount_paise: 5043 })
+      "process_upi_credit",
+      expect.objectContaining({ p_tenant_id: TENANT, p_parsed_paise: 5043 })
     );
   });
 
   it("returns matched:false when no pending order has that amount", async () => {
-    const { impl } = adminWith({
+    const { impl, rpc } = adminWith({
       tenantRow: { id: TENANT, upi_listener_secret: SECRET, upi_autoverify_enabled: true },
-      matchRows: [{ id: "order-1", total_paise: 5000, upi_verify_paise: 43, placed_at: "2026-05-31T00:00:00Z" }],
-      rpcResult: "captured",
+      matchRows: [],
+      rpcResult: "unmatched",
     });
     mockGetAdminClient.mockImplementation(impl);
     const res = await POST(makeReq({ tenant: TENANT, text: "₹999.99 received" }));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.matched).toBe(false);
+    expect(rpc).toHaveBeenCalled();
   });
 
   it("returns parsed:false for unparseable text", async () => {

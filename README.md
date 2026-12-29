@@ -64,6 +64,42 @@ flowchart TD
 
 Design decisions and their history are in [`docs/adr`](./docs/adr).
 
+## Architecture and failure modes
+
+Checkout and UPI confirmation are written so a retry, a double tap, or a crash converges on one order and one stock reservation.
+
+```mermaid
+flowchart TD
+  Tap["Checkout or webhook retry"] --> Key["Idempotency key unique constraint"]
+  Key --> Lock["SELECT FOR UPDATE on stock and order rows"]
+  Lock --> Txn["One transaction: order, items, payment, stock"]
+  Txn --> Replay["Later retry returns the stored result"]
+  Crash["Crash or cancelled statement"] --> Rollback["Transaction rolls back"]
+  Rollback --> Tap
+```
+
+| Failure | What the database does |
+| --- | --- |
+| Double-tapped checkout or a client retry with the same key | `place_order_checkout` inserts the idempotency key, or waits on that row and returns the stored order. Stock is decremented once. |
+| Two students buying the last units | `atomic_decrement_stock` locks `menu_items` rows in id order, then decrements only if every line still fits. |
+| Process crash or statement cancel mid-checkout | The transaction never commits. No order row, no stock change, and the idempotency key is gone, so the retry can create the order once. |
+| Duplicate UPI listener callback | `process_upi_credit` inserts `upi_credit_events` on `(tenant_id, dedup_hash)` first. The second delivery sees the existing row and does not capture again. |
+| Two callbacks matching one pending order | The matcher locks the order with `FOR UPDATE`. `safe_capture_upi_credit` returns `already_captured` after the first transition. |
+| Razorpay `payment.captured` redelivery | `safe_capture_payment` locks the order and returns `already_captured` when the status has already left `pending_payment`. |
+
+Menu reads may be cached for 5 seconds and kitchen-board reads for 2 seconds, keyed by tenant. Checkout still locks live stock, so a stale menu badge cannot oversell. Cache entries are dropped when checkout or a sold-out change commits.
+
+Local proof against Postgres:
+
+```bash
+# Postgres and Redis on localhost; see scripts/apply-local-migrations.sh
+bash scripts/apply-local-migrations.sh
+TRAY_TEST_DATABASE_URL=postgresql://tray:tray@127.0.0.1:5432/tray pnpm test:integration
+bash scripts/bench/run.sh
+```
+
+`scripts/bench/run.sh` starts a local bench server, drops the composite read indexes for the before run, then restores those indexes and enables a connection pool plus Redis cache for the after run. It does not call the production site.
+
 ### Engineering decisions
 
 - **Tenant isolation:** PostgreSQL RLS enforces access alongside server-side role and tenant checks.

@@ -6,6 +6,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tray
+          POSTGRES_PASSWORD: tray
+          POSTGRES_DB: tray
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tray -d tray"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -18,10 +32,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: bash scripts/apply-local-migrations.sh
+        env:
+          TRAY_TEST_DATABASE_URL: postgresql://tray:tray@127.0.0.1:5432/tray
       - run: pnpm test
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://test.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: anon_test_key_placeholder_32chars
+          TRAY_TEST_DATABASE_URL: postgresql://tray:tray@127.0.0.1:5432/tray
       - run: pnpm build
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://mepowrsrbjddaqfvzvtc.supabase.co' }}

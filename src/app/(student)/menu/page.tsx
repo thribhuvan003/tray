@@ -23,23 +23,34 @@ export default async function StudentMenuPage() {
 
   try {
     const supabase = await getServerClient(tenant.id);
-    const [catsRes, itemsRes, statusRes, adminRes] = await Promise.all([
-      supabase.from("menu_categories").select("*").eq("tenant_id", tenant.id).order("sort_order"),
-      supabase.from("menu_items").select("*").eq("tenant_id", tenant.id).eq("status", "live").order("sort_order"),
-      supabase.from("tenants").select("is_open, paused_until").eq("id", tenant.id).maybeSingle(),
-      supabase
-        .from("tenant_memberships")
-        .select("display_name")
-        .eq("tenant_id", tenant.id)
-        .eq("role", "canteen_admin")
-        .eq("is_active", true)
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    catsData = catsRes.data;
-    itemsData = itemsRes.data;
-    statusData = statusRes.data;
-    adminData = adminRes.data;
+    const { cachedJson, menuCacheKey } = await import("@/lib/cache/read-through");
+    // Menu reads are shared across students. A 5s window keeps rush traffic off
+    // Postgres; checkout still locks live stock rows, so a stale badge cannot oversell.
+    const cached = await cachedJson(menuCacheKey(tenant.id), 5_000, async () => {
+      const [catsRes, itemsRes, statusRes, adminRes] = await Promise.all([
+        supabase.from("menu_categories").select("*").eq("tenant_id", tenant.id).order("sort_order"),
+        supabase.from("menu_items").select("*").eq("tenant_id", tenant.id).eq("status", "live").order("sort_order"),
+        supabase.from("tenants").select("is_open, paused_until").eq("id", tenant.id).maybeSingle(),
+        supabase
+          .from("tenant_memberships")
+          .select("display_name")
+          .eq("tenant_id", tenant.id)
+          .eq("role", "canteen_admin")
+          .eq("is_active", true)
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      return {
+        cats: catsRes.data,
+        items: itemsRes.data,
+        status: statusRes.data,
+        admin: adminRes.data,
+      };
+    });
+    catsData = cached.cats;
+    itemsData = cached.items;
+    statusData = cached.status;
+    adminData = cached.admin;
   } catch (err) {
     console.error("Local database queries bypassed:", err);
   }

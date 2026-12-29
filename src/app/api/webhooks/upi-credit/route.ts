@@ -60,6 +60,49 @@ export async function POST(req: NextRequest) {
     .slice(0, 40);
 
   const parsedPaise = parseUpiCreditPaise(text);
+  const receivedAt = body.received_at ?? null;
+
+  const processed = await (tenantAdmin as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ data: Record<string, unknown> | null; error: { code?: string } | null }>;
+  }).rpc("process_upi_credit", {
+    p_tenant_id: tenantId,
+    p_raw_text: text,
+    p_package: body.package ?? null,
+    p_received_at: receivedAt,
+    p_parsed_paise: parsedPaise,
+    p_dedup_hash: dedupHash,
+  });
+
+  const processMissing =
+    processed.error?.code === "PGRST202" || processed.error?.code === "42883";
+
+  if (!processMissing) {
+    if (processed.error || !processed.data) {
+      logger.error("upi-credit: atomic claim failed", processed.error, { tenant_id: tenantId });
+      return NextResponse.json({ ok: false, error: "Could not record credit" }, { status: 503 });
+    }
+    const result = processed.data;
+    if (parsedPaise === null || result.status === "unparsed") {
+      return NextResponse.json({ ok: true, parsed: false });
+    }
+    const matched = result.matched === true;
+    logger.info("upi-credit processed", {
+      tenant_id: tenantId,
+      order_id: typeof result.order_id === "string" ? result.order_id : undefined,
+      result: typeof result.status === "string" ? result.status : undefined,
+      parsed_paise: parsedPaise,
+      duplicate: result.status === "duplicate",
+    });
+    return NextResponse.json({
+      ok: true,
+      parsed: true,
+      matched,
+      result: result.status,
+    });
+  }
 
   // Record the credit event (idempotent on dedup_hash). Best-effort: a duplicate
   // (same dedup_hash) hits the unique constraint and is silently ignored.
@@ -69,7 +112,7 @@ export async function POST(req: NextRequest) {
       raw_text: text.slice(0, 500),
       package: body.package ?? null,
       parsed_paise: parsedPaise,
-      received_at: body.received_at ?? null,
+      received_at: receivedAt,
       matched_order_id: matchedOrderId,
       status,
       dedup_hash: dedupHash,

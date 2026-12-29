@@ -199,7 +199,8 @@ export async function placeOrder(
   lines: PlaceArgs,
   note: string,
   orderType: OrderType = "takeaway",
-  tableLabel: string | null = null
+  tableLabel: string | null = null,
+  idempotencyKey: string | null = null
 ): Promise<PlaceResult> {
   const start = Date.now();
   if (!lines || lines.length === 0) return { ok: false, error: "Cart is empty", code: "EMPTY" };
@@ -300,8 +301,14 @@ export async function placeOrder(
   // and will later persist the final result for replays.
   // ═══════════════════════════════════════════════════════════════════════════
   const cartHash = makeCartHash(lines);
+  const clientKey =
+    typeof idempotencyKey === "string" && /^[A-Za-z0-9._:-]{8,80}$/.test(idempotencyKey)
+      ? idempotencyKey
+      : null;
   const bucket = Math.floor(Date.now() / 1000 / 5);
-  const idemKey = `place_order:${tenant.id}:${user.id}:${cartHash}:${bucket}`;
+  const idemKey = clientKey
+    ? `place_order:${tenant.id}:${user.id}:${clientKey}`
+    : `place_order:${tenant.id}:${user.id}:${cartHash}:${bucket}`;
 
   const idemLog = withRequestContext({
     tenant_id: tenant.id,
@@ -310,6 +317,131 @@ export async function placeOrder(
   });
 
   idemLog.info("placeOrder started", { item_count: lines.length, order_type: orderType });
+
+  const checkoutAdmin = getAdminClient(tenant.id);
+  const checkoutRpc = await (checkoutAdmin as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ data: Record<string, unknown> | null; error: { code?: string; message?: string } | null }>;
+  }).rpc("place_order_checkout", {
+    p_tenant_id: tenant.id,
+    p_user_id: user.id,
+    p_idempotency_key: idemKey,
+    p_items: validated.map((v) => ({ menu_item_id: v.item.id, qty: v.qty })),
+    p_notes: note ? note.slice(0, 120) : null,
+    p_order_type: orderType,
+    p_table_label: tableLabel,
+    p_customer_name: user.displayName ?? user.email ?? "Student",
+    p_payment_mode: paymentMode,
+  });
+
+  const checkoutMissing =
+    checkoutRpc.error?.code === "PGRST202" || checkoutRpc.error?.code === "42883";
+
+  if (!checkoutMissing) {
+    if (checkoutRpc.error || !checkoutRpc.data) {
+      log.error("placeOrder: atomic checkout failed", checkoutRpc.error, { tenant_id: tenant.id });
+      return { ok: false, error: "Could not create order — please try again" };
+    }
+    const checkout = checkoutRpc.data;
+    // A finished checkout stores the client PlaceResult on the idempotency row.
+    // A retry after that write must return the same order, not treat the row as a failure.
+    if (checkout.ok === true && typeof checkout.orderId === "string") {
+      return {
+        ok: true,
+        orderId: checkout.orderId,
+        razorpayOrderId: typeof checkout.razorpayOrderId === "string" ? checkout.razorpayOrderId : null,
+        simulated: checkout.simulated === true,
+        queueWarning: checkout.queueWarning === true,
+      };
+    }
+    if (checkout.status === "in_flight") {
+      return {
+        ok: false,
+        error: "Order creation already in progress — please wait a moment",
+        code: "RATE_LIMITED",
+      };
+    }
+    if (checkout.status === "out_of_stock") {
+      const raw = typeof checkout.error === "string" ? checkout.error : "";
+      const itemName = raw.startsWith("out_of_stock:") ? raw.replace("out_of_stock:", "") : "an item";
+      return {
+        ok: false,
+        error: `${itemName} just sold out — please remove it and try again`,
+        code: "OUT_OF_STOCK",
+      };
+    }
+    if (checkout.status === "invalid") {
+      return { ok: false, error: typeof checkout.error === "string" ? checkout.error : "Could not create order" };
+    }
+    if (checkout.status !== "created" || typeof checkout.order_id !== "string") {
+      return { ok: false, error: "Could not create order — please try again" };
+    }
+
+    const orderId = checkout.order_id;
+    let razorpayOrderId: string | null = null;
+    let simulated = false;
+
+    if (paymentMode === "razorpay") {
+      const { data: paymentRow } = await checkoutAdmin
+        .from("payments")
+        .select("razorpay_order_id")
+        .eq("order_id", orderId)
+        .eq("tenant_id", tenant.id)
+        .maybeSingle<{ razorpay_order_id: string | null }>();
+      razorpayOrderId = paymentRow?.razorpay_order_id ?? null;
+
+      if (!razorpayOrderId) {
+        try {
+          const rzp = await createRazorpayOrder({
+            amountPaise: typeof checkout.total_paise === "number" ? checkout.total_paise : total,
+            receipt: typeof checkout.short_code === "string" ? checkout.short_code : orderId,
+            notes: { tenant: tenant.slug, order: orderId },
+          });
+          razorpayOrderId = rzp.id;
+          simulated = rzp.simulated;
+          const { error: payUpdateErr } = await checkoutAdmin
+            .from("payments")
+            .update({ razorpay_order_id: razorpayOrderId })
+            .eq("order_id", orderId)
+            .eq("tenant_id", tenant.id);
+          if (payUpdateErr) throw payUpdateErr;
+        } catch (error) {
+          await checkoutAdmin
+            .from("orders")
+            .update({ status: "payment_failed" as unknown as "rejected" })
+            .eq("id", orderId)
+            .eq("tenant_id", tenant.id)
+            .eq("status", "pending_payment");
+          log.error("placeOrder: Razorpay order creation failed", error, { order_id: orderId });
+          return { ok: false, error: "Payment setup failed — no charge was made. Please try again." };
+        }
+      }
+    }
+
+    const successResult: PlaceResult = {
+      ok: true,
+      orderId,
+      razorpayOrderId,
+      simulated,
+      queueWarning: kitchenBusy,
+    };
+    await checkoutAdmin
+      .from("idempotency_keys" as any)
+      .update({ response: successResult })
+      .eq("key", idemKey);
+
+    const { invalidateCachePrefix, menuCacheKey, kitchenCacheKey } = await import("@/lib/cache/read-through");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    await invalidateCachePrefix(menuCacheKey(tenant.id));
+    await invalidateCachePrefix(kitchenCacheKey(tenant.id, today.toISOString()));
+
+    revalidatePath(`/c/${tenant.slug}/menu`);
+    revalidatePath(`/c/${tenant.slug}/orders`);
+    return successResult;
+  }
 
   // Fast-path replay (previous success within this 5s bucket)
   const { data: existingIdem } = await getAdminClient(tenant.id)

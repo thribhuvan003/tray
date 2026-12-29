@@ -820,6 +820,31 @@ export type Database = {
       is_tenant_member: { Args: { p_tenant: string }; Returns: boolean }
       is_tenant_staff: { Args: { p_tenant: string }; Returns: boolean }
       next_order_short_code: { Args: { p_tenant: string }; Returns: string }
+      place_order_checkout: {
+        Args: {
+          p_tenant_id: string
+          p_user_id: string
+          p_idempotency_key: string
+          p_items: Json
+          p_notes: string | null
+          p_order_type: Database["public"]["Enums"]["order_type"]
+          p_table_label: string | null
+          p_customer_name: string | null
+          p_payment_mode: string
+        }
+        Returns: Json
+      }
+      process_upi_credit: {
+        Args: {
+          p_tenant_id: string
+          p_raw_text: string
+          p_package: string | null
+          p_received_at: string | null
+          p_parsed_paise: number | null
+          p_dedup_hash: string
+        }
+        Returns: Json
+      }
       pre_request_set_tenant: { Args: never; Returns: undefined }
       read_my_pickup_otp: { Args: { p_order: string }; Returns: string }
       safe_confirm_direct_upi_and_start: {
