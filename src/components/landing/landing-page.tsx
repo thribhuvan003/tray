@@ -66,31 +66,6 @@ export function LandingPage() {
 
         <FilmSection />
 
-        <section className="lp-board" aria-labelledby="board-title">
-          <div className="lp-wrap">
-            <h2 id="board-title">Paint your stall board</h2>
-            <SignMaker />
-          </div>
-        </section>
-
-        <section className="lp-pay" aria-labelledby="pay-title">
-          <div className="lp-wrap">
-            <h2 id="pay-title">The money goes straight to your UPI</h2>
-            <PaymentPath />
-            <div className="lp-pay-notes">
-              <p className="lp-pay-main">
-                Your staff look for the credit in their own UPI or bank app, then confirm it in
-                Tray before cooking. A screenshot from the customer is not proof of payment.
-              </p>
-              <p>
-                If you would rather not check each payment by hand, Tray also supports Razorpay.
-                Customers pay through its checkout and Tray verifies the payment on the server.
-                Razorpay may charge its own fees.
-              </p>
-            </div>
-          </div>
-        </section>
-
         <section className="lp-demos" id="demos" aria-labelledby="demos-title">
           <div className="lp-wrap">
             <div className="lp-demos-head">
@@ -108,6 +83,33 @@ export function LandingPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="lp-pay" aria-labelledby="pay-title">
+          <div className="lp-wrap">
+            <h2 id="pay-title">The money goes straight to your UPI</h2>
+            <div className="lp-pay-grid">
+            <PaymentPath />
+            <div className="lp-pay-notes">
+              <p className="lp-pay-main">
+                Your staff look for the credit in their own UPI or bank app, then confirm it in
+                Tray before cooking. A screenshot from the customer is not proof of payment.
+              </p>
+              <p>
+                If you would rather not check each payment by hand, Tray also supports Razorpay.
+                Customers pay through its checkout and Tray verifies the payment on the server.
+                Razorpay may charge its own fees.
+              </p>
+            </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-board" aria-labelledby="board-title">
+          <div className="lp-wrap">
+            <h2 id="board-title">Paint your stall board</h2>
+            <SignMaker />
           </div>
         </section>
 

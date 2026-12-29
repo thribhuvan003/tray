@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 
 const anchors = [
-  { href: "#walkthrough", label: "How it works" },
+  { href: "#how", label: "How it works" },
   { href: "#demos", label: "Try the demos" },
   { href: "#trust", label: "Questions" },
 ];

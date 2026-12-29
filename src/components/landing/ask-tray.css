@@ -137,6 +137,20 @@
   font-size: 0.875rem;
   line-height: 1.35;
 }
+/* Phones: small enough to keep clear of the order controls. */
+@media (max-width: 640px) {
+  .lp-ask-toggle {
+    min-height: 44px;
+    padding: 2px 14px;
+  }
+  .lp-ask-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .lp-ask-panel,
   .lp-ask-busy {

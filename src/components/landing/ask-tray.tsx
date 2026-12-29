@@ -128,7 +128,7 @@ export function AskTray() {
         aria-controls="lp-ask-panel"
         onClick={() => setOpen(!open)}
       >
-        {open ? "Close" : "Ask about Tray"}
+        {open ? "Close" : <>Ask<span className="lp-ask-long"> about Tray</span></>}
       </button>
     </div>
   );
