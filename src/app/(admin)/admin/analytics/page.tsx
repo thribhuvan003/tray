@@ -1,12 +1,12 @@
 import { headers } from "next/headers";
 import { resolveTenant } from "@/lib/tenant";
 import { getServerClient } from "@/lib/supabase/server";
-import dayjs from "dayjs";
-import { formatRupees } from "@/lib/utils";
+import { countsAsSale } from "@/lib/sales";
+import { formatRupees, startOfDayIST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-type O = { id: string; total_paise: number; placed_at: string; collected_at: string | null; status: string; order_type: "takeaway" | "dine_in" };
+type O = { id: string; total_paise: number; placed_at: string; collected_at: string | null; status: string; payment_verified: boolean; order_type: "takeaway" | "dine_in" };
 
 export default async function AnalyticsPage() {
   const h = await headers();
@@ -14,15 +14,15 @@ export default async function AnalyticsPage() {
   const tenant = await resolveTenant(slug);
   if (!tenant) return null;
   const supabase = await getServerClient(tenant.id);
-  const start = dayjs().subtract(30, "day").startOf("day").toISOString();
+  const start = startOfDayIST(30).toISOString();
   const { data: orders } = await supabase
     .from("orders")
-    .select("id, total_paise, placed_at, collected_at, status, order_type")
+    .select("id, total_paise, placed_at, collected_at, status, order_type, payment_verified")
     .eq("tenant_id", tenant.id)
     .gte("placed_at", start)
     .returns<O[]>();
 
-  const paid = (orders ?? []).filter((o) => !["pending_payment", "rejected", "expired"].includes(o.status));
+  const paid = (orders ?? []).filter(countsAsSale);
   const total = paid.reduce((acc, o) => acc + o.total_paise, 0);
   const count = paid.length;
   const avg = count ? Math.round(total / count) : 0;

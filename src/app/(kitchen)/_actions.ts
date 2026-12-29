@@ -7,7 +7,7 @@ import crypto from "crypto";
 import { requireTenantContext, requireTenantContextForJob, resolveTenant } from "@/lib/tenant";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth/get-user";
-import { randomOtp } from "@/lib/utils";
+import { randomOtp, startOfDayIST } from "@/lib/utils";
 import { initiateRefundForOrder } from "@/app/(student)/_actions";
 import { logger } from "@/lib/logging";
 import { tenantRateLimit } from "@/lib/rate-limit/tenant";
@@ -396,8 +396,7 @@ export async function markItemSoldOut(
   // Prefer the oldest active order as the anchor; fall back to a dummy UUID
   // when the board is empty (menu ops can happen between service periods).
   const DUMMY_ORDER_ID = "00000000-0000-0000-0000-000000000000";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfDayIST();
   const { data: activeOrder } = await admin
     .from("orders")
     .select("id")

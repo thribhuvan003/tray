@@ -18,7 +18,8 @@ export function RefundOrderButton({ orderId, shortCode }: { orderId: string; sho
             "Admin refund";
           start(async () => {
             const r = await refundOrderAsAdmin(orderId, reason);
-            if (r.ok) toast.success(`#${shortCode} refund initiated — arrives in 3–5 business days`);
+            if (r.manual) toast.success(`#${shortCode} added to Refunds to send. Return the money from your UPI app.`);
+            else if (r.ok) toast.success(`#${shortCode} refund initiated — arrives in 3–5 business days`);
             else toast.error(r.error ?? "Refund failed");
             setConfirming(false);
           });

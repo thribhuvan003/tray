@@ -53,11 +53,11 @@ export default function TermsPage() {
           </li>
           <li>
             <strong>Within 5 minutes of placing a paid order:</strong> You may cancel from the order tracking page.
-            Any amount charged will be refunded to the original payment method within 5–7 business days.
+            Your payment is then refunded as described below.
           </li>
           <li>
             <strong>After 5 minutes / once preparation begins:</strong> Orders cannot be cancelled by Students. If
-            the Canteen rejects your order, a full refund will be issued automatically.
+            the Canteen rejects your order, you are owed a full refund.
           </li>
           <li>
             <strong>Item unavailable:</strong> If a Canteen marks an item as unavailable after your order is placed,
@@ -65,8 +65,10 @@ export default function TermsPage() {
           </li>
         </ul>
         <p>
-          Refunds are processed through Razorpay and credited to the original payment source. Tray is not responsible
-          for delays caused by your bank or UPI provider.
+          If you paid through Razorpay, the refund is sent automatically to the original payment source, usually within
+          5–7 business days. If you paid the Canteen&apos;s UPI ID directly, Tray never held the money, so the Canteen
+          sends the refund from its own UPI account. Tray shows the Canteen which refunds it owes. Tray is not
+          responsible for delays caused by your bank or UPI provider.
         </p>
       </section>
 

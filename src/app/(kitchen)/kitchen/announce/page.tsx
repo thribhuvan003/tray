@@ -3,6 +3,7 @@ import { requireTenantContext } from "@/lib/tenant";
 import { getServerClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/get-user";
 import { Announcer } from "@/components/portal-kitchen/announcer";
+import { startOfDayIST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,7 @@ export default async function KitchenAnnouncePage() {
   if (!user) redirect(`/c/${tenant.slug}/login?next=/c/${tenant.slug}/kitchen/announce`);
 
   const supabase = await getServerClient(tenant.id);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfDayIST();
   const todayIso = today.toISOString();
 
   // Snapshot of today's paid ("placed") orders. The client seeds its seen-set from

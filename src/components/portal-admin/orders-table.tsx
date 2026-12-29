@@ -29,6 +29,10 @@ const TONE: Record<string, string> = {
   refunded: "bg-amber-500/15 text-amber-400 border-amber-500/30",
 };
 
+/** Customers can cancel too, and those orders share the kitchen's status. */
+const statusLabel = (status: string) =>
+  status === "cancelled_by_kitchen" ? "cancelled" : status.replace(/_/g, " ");
+
 export function OrdersTable({ orders }: { orders: Row[] }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -43,7 +47,7 @@ export function OrdersTable({ orders }: { orders: Row[] }) {
     );
   });
 
-  const statuses = ["all", "placed", "preparing", "ready", "collected", "pending_payment", "rejected", "expired"];
+  const statuses = ["all", "placed", "preparing", "ready", "collected", "pending_payment", "cancelled_by_kitchen", "refunded", "rejected", "expired"];
 
   return (
     <>
@@ -62,7 +66,7 @@ export function OrdersTable({ orders }: { orders: Row[] }) {
         >
           {statuses.map((s) => (
             <option key={s} value={s}>
-              {s === "all" ? "All statuses" : s.replace(/_/g, " ")}
+              {s === "all" ? "All statuses" : statusLabel(s)}
             </option>
           ))}
         </select>
@@ -102,7 +106,7 @@ export function OrdersTable({ orders }: { orders: Row[] }) {
                 </td>
                 <td className="px-4 py-2.5">
                   <span className={"inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border " + (TONE[o.status] ?? "bg-graphite-600 text-graphite-300 border-graphite-500/30")}>
-                    {o.status.replace(/_/g, " ")}
+                    {statusLabel(o.status)}
                   </span>
                 </td>
                 <td className="px-4 py-2.5 flex items-center gap-1.5">
