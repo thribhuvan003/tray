@@ -16,14 +16,14 @@
 }
 .sm-name input {
   width: 100%;
-  height: 60px;
-  padding: 0 18px;
+  height: 52px;
+  padding: 0 16px;
   border: 2px solid var(--ink);
   border-radius: 6px;
   background: #fff;
   color: var(--ink);
   caret-color: var(--chilli);
-  font: 600 1.375rem/1 var(--body);
+  font: 600 1.25rem/1 var(--body);
 }
 .sm-name input::placeholder {
   color: #5d7278;
@@ -76,7 +76,26 @@
 }
 
 .sm-board {
-  margin-top: 32px;
+  margin-top: 24px;
+}
+@media (min-width: 1000px) {
+  .sm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    grid-template-rows: auto 1fr;
+    gap: 28px 56px;
+  }
+  .sm .sm-controls {
+    align-content: start;
+  }
+  .sm .sm-board {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 0;
+  }
+  .sm .sm-after {
+    align-content: start;
+    margin-top: 0;
+  }
 }
 .sm-sign {
   display: block;

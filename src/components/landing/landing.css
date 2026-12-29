@@ -38,8 +38,8 @@
   text-wrap: balance;
 }
 .lp h2 {
-  font-size: clamp(2.125rem, 1.3rem + 3vw, 3.75rem);
-  line-height: 1.08;
+  font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+  line-height: 1.12;
 }
 .lp-wrap {
   width: min(1240px, 100% - 2 * clamp(16px, 4vw, 56px));
@@ -68,13 +68,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
-  padding: 4px 28px;
+  min-height: 50px;
+  padding: 4px 24px;
   border: 2px solid transparent;
   border-radius: 6px;
   background: var(--chilli);
   color: #fff;
-  font: 700 1.1875rem/1.2 var(--body);
+  font: 700 1.125rem/1.2 var(--body);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -181,34 +181,34 @@
 
 /* Hero */
 .lp-hero {
-  padding: clamp(24px, 3vw, 40px) 0 clamp(56px, 7vw, 96px);
+  padding: clamp(16px, 1.6vw, 24px) 0 clamp(36px, 4vw, 56px);
   background: var(--peacock);
   color: var(--enamel);
 }
 .lp-hero h1 {
-  font-size: clamp(2.75rem, 0.9rem + 6.05vw, 5.75rem);
-  line-height: 1.04;
+  font-size: clamp(2.375rem, 1.5rem + 3.2vw, 4rem);
+  line-height: 1.06;
 }
 .lp-hero-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px 56px;
-  margin: 20px 0 36px;
+  gap: 16px 56px;
+  margin: 10px 0 20px;
 }
 .lp-hero-row > div:first-child {
   flex: 1 1 420px;
   max-width: 40rem;
 }
 .lp-lede {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   line-height: 1.5;
 }
 .lp p.lp-used {
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--marigold);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 .lp-actions {
@@ -219,22 +219,30 @@
 
 /* Sign */
 .lp-board {
-  padding: clamp(64px, 8vw, 112px) 0;
+  padding: clamp(44px, 5vw, 72px) 0;
   background: var(--marigold);
 }
 .lp-board h2 {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 
 /* Payments */
 .lp-pay {
-  padding: clamp(72px, 10vw, 144px) 0;
+  padding: clamp(44px, 5vw, 72px) 0;
+}
+@media (min-width: 1000px) {
+  .lp-pay-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 56px;
+  }
 }
 .lp-pay h2 {
   max-width: 14em;
 }
 .lp-path {
-  margin: 56px 0 0;
+  margin: 28px 0 0;
 }
 .lp-path svg {
   display: block;
@@ -254,6 +262,22 @@
   fill: none;
   stroke: var(--marigold);
   stroke-width: 16;
+}
+/* The payment draws itself from the customer to the stall as it scrolls into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-path-money {
+      stroke-dasharray: 1;
+      animation: lp-path-send linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 50%;
+    }
+  }
+}
+@keyframes lp-path-send {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .lp-path-tall .lp-path-money {
   stroke-width: 10;
@@ -293,23 +317,20 @@
 }
 .lp-path-labels strong {
   display: block;
-  font-size: 1.375rem;
+  font-size: 1.125rem;
 }
 .lp-pay-notes {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 28px clamp(32px, 6vw, 96px);
-  margin-top: clamp(40px, 5vw, 72px);
+  gap: 16px;
+  margin-top: 28px;
 }
 .lp-pay-main {
-  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
-  line-height: 1.45;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Demos */
 .lp-demos {
-  padding: clamp(64px, 8vw, 112px) 0;
+  padding: clamp(44px, 5vw, 72px) 0;
   background: var(--peacock);
   color: var(--enamel);
 }
@@ -324,7 +345,7 @@
   max-width: 36ch;
 }
 .lp-demos ul {
-  margin: 36px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -336,24 +357,22 @@
 }
 .lp-demos li a {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.6fr) auto;
   align-items: center;
-  gap: 6px 32px;
-  padding: 22px 0;
+  gap: 4px 32px;
+  padding: 14px 0;
   text-decoration: none;
   transition: background-color 0.18s, color 0.18s, padding 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .lp-demo-title {
   color: var(--marigold);
-  font: 400 clamp(2.5rem, 1rem + 4.75vw, 5.25rem) / 1.1 var(--display);
+  font: 400 clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem) / 1.2 var(--display);
 }
 .lp-demo-text {
-  max-width: 34ch;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   line-height: 1.45;
 }
 .lp-demo-open {
-  font-size: 1.1875rem;
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -371,17 +390,17 @@
 
 /* Questions */
 .lp-questions {
-  padding: clamp(72px, 9vw, 128px) 0;
+  padding: clamp(44px, 5vw, 72px) 0;
 }
 .lp-questions dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 40px clamp(32px, 7vw, 112px);
-  margin: 44px 0 0;
+  gap: 24px clamp(32px, 6vw, 88px);
+  margin: 24px 0 0;
 }
 .lp-questions dt {
-  margin-bottom: 6px;
-  font-size: 1.375rem;
+  margin-bottom: 4px;
+  font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -392,15 +411,13 @@
 
 /* Close */
 .lp-closing {
-  padding: clamp(72px, 9vw, 136px) 0 clamp(56px, 7vw, 104px);
+  padding: clamp(44px, 5vw, 72px) 0;
   background: var(--peacock-deep);
   color: var(--enamel);
 }
 .lp-closing h2 {
-  max-width: 9em;
-  margin-bottom: 36px;
-  font-size: clamp(2.75rem, 1rem + 7vw, 6.5rem);
-  line-height: 1.02;
+  margin-bottom: 20px;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
 }
 .lp-footer {
   background: var(--peacock-deep);
@@ -446,7 +463,7 @@
 }
 @media (max-width: 640px) {
   .lp-hero-row {
-    margin: 16px 0 28px;
+    margin: 10px 0 20px;
   }
   .lp-actions {
     gap: 10px;
@@ -470,7 +487,6 @@
   .lp-path-labels strong {
     font-size: 1.125rem;
   }
-  .lp-pay-notes,
   .lp-questions dl,
   .lp-demos li a {
     grid-template-columns: minmax(0, 1fr);

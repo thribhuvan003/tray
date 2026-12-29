@@ -75,6 +75,7 @@ function Route({ size }: { size: keyof typeof SIZES }) {
       <path className="lp-path-order" d={`M${from} ${order}H${to + 24 * scale}`} />
       <path
         className="lp-path-money"
+        pathLength="1"
         d={`M${from - 4} ${start}C${from + reach} ${crest} ${to - reach} ${crest} ${to} ${end}`}
       />
       <g className="lp-path-coin" transform={`translate(${middle} ${coin}) scale(${scale})`}>
